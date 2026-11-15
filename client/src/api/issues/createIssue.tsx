@@ -6,6 +6,7 @@ import { Check, ExclamationMark } from 'tabler-icons-react';
 
 import { customAxios } from 'lib/axios';
 import { Issue, Project } from 'types';
+import { toIssueStatus } from 'utils/columns';
 import { refetchUserOnError } from 'utils/refetchUserOnError';
 
 type CreateIssueData = {
@@ -13,7 +14,9 @@ type CreateIssueData = {
   title: string;
   type: 'task' | 'story' | 'bug';
   priority: 'low' | 'medium' | 'high';
-  status: 'to do' | 'in progress' | 'in review' | 'done';
+  // Lowercased column name; columnId identifies the column precisely
+  status: string;
+  columnId?: string;
   reporter: string;
   isDemo?: boolean;
 };
@@ -25,18 +28,6 @@ const createIssue = async (issueData: CreateIssueData): Promise<Issue> => {
 
   const { data } = await customAxios.post<Issue>('/issues', issueData);
   return data;
-};
-
-type ProjectIssues = keyof Pick<
-  Project,
-  'todoIssues' | 'inProgressIssues' | 'inReviewIssues' | 'completedIssues'
->;
-
-const projectIssues: Record<Issue['status'], ProjectIssues> = {
-  'to do': 'todoIssues',
-  'in progress': 'inProgressIssues',
-  'in review': 'inReviewIssues',
-  done: 'completedIssues',
 };
 
 export const useCreateIssue = (
@@ -52,11 +43,16 @@ export const useCreateIssue = (
         ['projects', variables.project],
         (old) => {
           if (old) {
-            const copiedIssues = [...old[projectIssues[variables.status]]];
-
             return {
               ...old,
-              [projectIssues[variables.status]]: [...copiedIssues, data],
+              columns: old.columns.map((column) => {
+                const isTarget = variables.columnId
+                  ? column._id === variables.columnId
+                  : toIssueStatus(column.name) === data.status;
+                return isTarget
+                  ? { ...column, issues: [...column.issues, data] }
+                  : column;
+              }),
             };
           }
 

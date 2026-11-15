@@ -1,0 +1,35 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  border-radius: 4px;
+  padding: 2px 4px;
+  margin-left: -4px;
+}
+
+.button:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.button:focus-visible {
+  outline: 2px solid #845ef7;
+  outline-offset: 1px;
+}
+
+.icon {
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+.active {
+  color: #5f3dc4;
+}
+
+.active .icon {
+  opacity: 1;
+}

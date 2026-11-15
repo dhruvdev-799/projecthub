@@ -1,6 +1,8 @@
 import express from 'express';
 
 import issuesController from 'controllers/issues';
+import { updateIssueStatusSchema } from 'lib/zod';
+import { validate } from 'middleware/validate';
 
 const router = express.Router();
 
@@ -20,6 +22,10 @@ router.delete('/:issueId', issuesController.deleteIssue);
 router.patch('/:issueId', issuesController.updateIssue);
 
 // PATCH /api/issues/:issueId/status
-router.patch('/:issueId/status', issuesController.updateIssueStatus);
+router.patch(
+  '/:issueId/status',
+  validate(updateIssueStatusSchema),
+  issuesController.updateIssueStatus
+);
 
 export default router;

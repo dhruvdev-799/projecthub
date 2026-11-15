@@ -4,7 +4,8 @@ export interface IIssue {
   project: Types.ObjectId;
   type: 'task' | 'story' | 'bug';
   priority: 'low' | 'medium' | 'high';
-  status: 'to do' | 'in progress' | 'in review' | 'done';
+  // Lowercased name of the board column the issue belongs to
+  status: string;
   title: string;
   description?: string;
   reporter: Types.ObjectId;
@@ -41,7 +42,7 @@ const issueSchema = new Schema<IIssue>(
       required: true,
       trim: true,
       lowercase: true,
-      enum: ['to do', 'in progress', 'in review', 'done'],
+      minlength: 1,
     },
     title: {
       type: String,

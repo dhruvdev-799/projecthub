@@ -1,0 +1,39 @@
+.container {
+  flex: 0 0 300px;
+  width: 300px;
+}
+
+@media (max-width: 425px) {
+  .container {
+    flex-basis: 260px;
+    width: 260px;
+  }
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 10px;
+  border-radius: 8px;
+  border: 2px dashed #ced4da;
+  color: #5d6b83;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.button:hover {
+  background-color: #e9ecef;
+}
+
+.button:focus-visible {
+  outline: 2px solid #845ef7;
+  outline-offset: 1px;
+}
+
+.form {
+  background-color: #e9ecef;
+  border-radius: 8px;
+  padding: 10px;
+}

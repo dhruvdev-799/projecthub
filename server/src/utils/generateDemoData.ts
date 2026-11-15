@@ -6,6 +6,7 @@ import { IOrganization } from 'models/organizations';
 import { IProjectHistory } from 'models/projectHistory';
 import { IProject } from 'models/projects';
 import { IUser } from 'models/users';
+import { buildColumns } from 'utils/columns';
 
 export const generateDemoData = () => {
   const userId1 = new mongoose.Types.ObjectId();
@@ -87,10 +88,12 @@ export const generateDemoData = () => {
       members: [userId1, userId2, userId3],
       description: 'The issues describe the various features of ProjectHub.',
       category: 'marketing',
-      todoIssues: [issueId1],
-      inProgressIssues: [issueId2],
-      inReviewIssues: [issueId3],
-      completedIssues: [issueId4],
+      columns: buildColumns({
+        todoIssues: [issueId1],
+        inProgressIssues: [issueId2],
+        inReviewIssues: [issueId3],
+        completedIssues: [issueId4],
+      }),
       expireAt: new Date(Date.now() + 1000 * 60 * 60 * 12.5),
     },
     {
@@ -99,10 +102,12 @@ export const generateDemoData = () => {
       members: [userId1, userId2, userId3],
       description: 'A demo project for you to further explore the app.',
       category: 'software',
-      todoIssues: [issueId5, issueId9],
-      inProgressIssues: [issueId6],
-      inReviewIssues: [issueId7],
-      completedIssues: [issueId8],
+      columns: buildColumns({
+        todoIssues: [issueId5, issueId9],
+        inProgressIssues: [issueId6],
+        inReviewIssues: [issueId7],
+        completedIssues: [issueId8],
+      }),
       expireAt: new Date(Date.now() + 1000 * 60 * 60 * 12.5),
     },
   ];

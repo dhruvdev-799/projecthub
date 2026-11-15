@@ -2,18 +2,19 @@ import { Box, Modal } from '@mantine/core';
 import React, { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { User } from 'types';
+import { Column, User } from 'types';
 
 import styles from './IssueModal.module.css';
 import IssueModalContent from './IssueModalContent';
 
 type IssueModalProps = {
   members: User<string>[];
+  columns: Column[];
   orgId: string | undefined;
   projectId: string;
 };
 
-function IssueModal({ members, orgId, projectId }: IssueModalProps) {
+function IssueModal({ members, columns, orgId, projectId }: IssueModalProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedIssue = searchParams.get('selectedIssue');
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
@@ -51,6 +52,7 @@ function IssueModal({ members, orgId, projectId }: IssueModalProps) {
           onOpenDeleteModal={onOpenDeleteModal}
           onCloseDeleteModal={onCloseDeleteModal}
           members={members}
+          columns={columns}
           orgId={orgId}
           projectId={projectId}
         />

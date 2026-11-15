@@ -3,18 +3,15 @@ import React from 'react';
 import { ClipboardCheck } from 'tabler-icons-react';
 
 import { Project } from 'types';
+import { getIssueCounts } from 'utils/columns';
 
 type ProjectProgressProps = {
   project: Project;
 };
 
 function ProjectProgress({ project }: ProjectProgressProps) {
-  const createdIssues =
-    project.todoIssues.length +
-    project.inProgressIssues.length +
-    project.inReviewIssues.length +
-    project.completedIssues.length;
-  const completedIssues = project.completedIssues.length;
+  const { total: createdIssues, completed: completedIssues } =
+    getIssueCounts(project);
 
   return (
     <Grid align="center">

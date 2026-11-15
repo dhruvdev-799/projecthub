@@ -62,25 +62,18 @@ export const getIssuesLast7Days = (projects: PopulatedProject[]) => {
   let completedIssuesLast7DaysObj: Record<string, number> = {};
 
   projects.forEach((project) => {
-    const filteredTodoIssues = filterCreatedIssues(project.todoIssues);
-    const filteredInProgressIssues = filterCreatedIssues(
-      project.inProgressIssues
-    );
-    const filteredInReviewIssues = filterCreatedIssues(project.inReviewIssues);
-    const filteredCompletedIssues = filterCreatedIssues(
-      project.completedIssues
-    );
-    createdIssuesLast7DaysObj = sumObjectsByKey(
-      createdIssuesLast7DaysObj,
-      filteredTodoIssues,
-      filteredInProgressIssues,
-      filteredInReviewIssues,
-      filteredCompletedIssues
-    );
-    completedIssuesLast7DaysObj = sumObjectsByKey(
-      completedIssuesLast7DaysObj,
-      filterCompletedIssues(project.completedIssues)
-    );
+    project.columns.forEach((column) => {
+      createdIssuesLast7DaysObj = sumObjectsByKey(
+        createdIssuesLast7DaysObj,
+        filterCreatedIssues(column.issues)
+      );
+      if (column.isDoneColumn) {
+        completedIssuesLast7DaysObj = sumObjectsByKey(
+          completedIssuesLast7DaysObj,
+          filterCompletedIssues(column.issues)
+        );
+      }
+    });
   });
 
   const createdIssuesLast7Days = [];

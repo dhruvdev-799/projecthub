@@ -11,7 +11,7 @@
 }
 
 .title-header {
-  width: 60%;
+  width: 50%;
 }
 
 .status {
@@ -20,7 +20,7 @@
 }
 
 .title {
-  width: 60%;
+  width: 50%;
   color: var(--mantine-color-dark-4);
   font-weight: 600;
   text-overflow: ellipsis;
@@ -36,4 +36,15 @@
 
 .table tbody tr {
   cursor: pointer;
+}
+
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mantine-color-dark-4);
+}
+
+.date {
+  color: var(--mantine-color-dark-4);
 }

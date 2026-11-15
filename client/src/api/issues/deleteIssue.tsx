@@ -10,20 +10,8 @@ import { Issue, Project } from 'types';
 import { refetchUserOnError } from 'utils/refetchUserOnError';
 import storage from 'utils/storage';
 
-type ProjectIssues = keyof Pick<
-  Project,
-  'todoIssues' | 'inProgressIssues' | 'inReviewIssues' | 'completedIssues'
->;
-
 type Payload = JwtPayload & {
   _id: string;
-};
-
-const mapIssueStatus: Record<Issue['status'], ProjectIssues> = {
-  'to do': 'todoIssues',
-  'in progress': 'inProgressIssues',
-  'in review': 'inReviewIssues',
-  done: 'completedIssues',
 };
 
 const deleteIssue = async (issue: Issue): Promise<Issue> => {
@@ -57,14 +45,14 @@ export const useDeleteIssue = (orgId: string | undefined) => {
 
       queryClient.setQueryData<Project>(['projects', issue.project], (old) => {
         if (old) {
-          const copiedIssues = [...old[mapIssueStatus[issue.status]]];
-          const updatedIssues = copiedIssues.filter(
-            (oldIssue) => oldIssue._id !== issue._id
-          );
-
           return {
             ...old,
-            [mapIssueStatus[issue.status]]: updatedIssues,
+            columns: old.columns.map((column) => ({
+              ...column,
+              issues: column.issues.filter(
+                (oldIssue) => oldIssue._id !== issue._id
+              ),
+            })),
           };
         }
 

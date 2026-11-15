@@ -5,52 +5,76 @@ import mongoose, { Types } from 'mongoose';
 import Issue, { IIssue } from 'models/issues';
 import Organization from 'models/organizations';
 import ProjectHistory, { History } from 'models/projectHistory';
-import Project, { IProject } from 'models/projects';
+import Project, { IColumn, IProject } from 'models/projects';
+import { ensureColumns, isValidObjectId, toIssueStatus } from 'utils/columns';
 
 type CreateIssueReqBody = {
   project: string;
   title: string;
   type: 'task' | 'story' | 'bug';
   priority: 'low' | 'medium' | 'high';
-  status: 'to do' | 'in progress' | 'in review' | 'done';
+  // Name of the board column (case-insensitive)
+  status: string;
+  // Optional: target column by ID (takes precedence over status)
+  columnId?: string;
   reporter: string;
   isDemo?: boolean;
+};
+
+type ColumnLike = Pick<IColumn, '_id' | 'name' | 'issues' | 'isDoneColumn'>;
+
+const findColumnByStatus = (columns: ColumnLike[], status: unknown) => {
+  if (typeof status !== 'string') return undefined;
+  const normalized = status.trim().toLowerCase();
+  return columns.find((col) => toIssueStatus(col.name) === normalized);
+};
+
+const findColumnOfIssue = (columns: ColumnLike[], issueId: Types.ObjectId) =>
+  columns.find((col) => col.issues.some((id) => id.equals(issueId)));
+
+const getProjectColumns = async (projectId: string | Types.ObjectId) => {
+  await ensureColumns([projectId]);
+  const project = await Project.findById(projectId).select('columns').lean();
+  return project ? project.columns : null;
 };
 
 const createIssue = async (
   req: Request<ParamsDictionary, any, CreateIssueReqBody>,
   res: Response
 ) => {
-  const issueData = req.body;
+  const { columnId, ...issueData } = req.body;
 
-  const mapIssueTypes = {
-    'to do': 'todoIssues',
-    'in progress': 'inProgressIssues',
-    'in review': 'inReviewIssues',
-    done: 'completedIssues',
-  } as const;
+  if (!isValidObjectId(issueData.project)) {
+    return res.status(400).json({ message: 'Invalid project ID' });
+  }
 
   try {
-    const issueStatus = issueData.status;
+    const columns = await getProjectColumns(issueData.project);
+    if (!columns) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    const column = columnId
+      ? columns.find((col) => col._id.equals(columnId))
+      : findColumnByStatus(columns, issueData.status);
+    if (!column) {
+      return res.status(400).json({ message: 'Invalid status' });
+    }
 
     const newIssue = new Issue({
       ...issueData,
-      completedAt: issueStatus === 'done' ? new Date() : undefined,
+      status: toIssueStatus(column.name),
+      completedAt: column.isDoneColumn ? new Date() : undefined,
       expireAt: issueData.isDemo
         ? new Date(Date.now() + 1000 * 60 * 60 * 12.5)
         : undefined,
     });
     const savedIssue = await newIssue.save();
 
-    await Project.findOneAndUpdate(
-      {
-        _id: issueData.project,
-      },
-      {
-        $push: {
-          [mapIssueTypes[issueStatus]]: savedIssue._id,
-        },
-      }
+    await Project.updateOne(
+      { _id: issueData.project },
+      { $push: { 'columns.$[col].issues': savedIssue._id } },
+      { arrayFilters: [{ 'col._id': column._id }] }
     );
 
     const projectHistory = await ProjectHistory.findOne({
@@ -111,6 +135,8 @@ const deleteIssue = async (req: Request, res: Response) => {
       { _id: issue.project },
       {
         $pull: {
+          'columns.$[].issues': issue._id,
+          // Legacy arrays are also cleaned so no stale reference remains
           todoIssues: issue._id,
           inProgressIssues: issue._id,
           inReviewIssues: issue._id,
@@ -154,7 +180,8 @@ const deleteIssue = async (req: Request, res: Response) => {
 type UpdateIssueReqBody = {
   type: 'task' | 'story' | 'bug';
   priority: 'low' | 'medium' | 'high';
-  status: 'to do' | 'in progress' | 'in review' | 'done';
+  // Name of the destination board column (case-insensitive)
+  status: string;
   title: string;
   description: string | undefined;
   reporter: string;
@@ -190,18 +217,22 @@ const updateIssue = async (
       return res.status(404).json({ message: 'Issue not found' });
     }
 
-    const mapIssueTypes = {
-      'to do': 'todoIssues',
-      'in progress': 'inProgressIssues',
-      'in review': 'inReviewIssues',
-      done: 'completedIssues',
-    } as const;
-    const source = issue.status;
-    const destination = status;
+    const columns = await getProjectColumns(issue.project);
+    if (!columns) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    const source =
+      findColumnOfIssue(columns, issue._id) ??
+      findColumnByStatus(columns, issue.status);
+    const destination = findColumnByStatus(columns, status);
+    if (!destination) {
+      return res.status(400).json({ message: 'Invalid status' });
+    }
 
     issue.type = type;
     issue.priority = priority;
-    issue.status = status;
+    issue.status = toIssueStatus(destination.name);
     issue.title = title;
     issue.description = description;
     issue.reporter = new mongoose.Types.ObjectId(reporter);
@@ -209,27 +240,23 @@ const updateIssue = async (
       ? new mongoose.Types.ObjectId(assignee)
       : undefined;
     issue.dueDate = dueDate ? new Date(dueDate) : undefined;
-    if (destination === 'done' && source !== 'done') {
+    if (destination.isDoneColumn && !source?.isDoneColumn) {
       issue.completedAt = new Date();
     }
-    if (destination !== 'done' && source === 'done') {
+    if (!destination.isDoneColumn && source?.isDoneColumn) {
       issue.completedAt = undefined;
     }
     await issue.save();
 
-    if (source !== destination) {
-      await Project.findOneAndUpdate(
-        {
-          _id: issue.project,
-        },
-        {
-          $pull: {
-            [mapIssueTypes[source]]: issue._id,
-          },
-          $push: {
-            [mapIssueTypes[destination]]: issue._id,
-          },
-        }
+    if (!source || !source._id.equals(destination._id)) {
+      await Project.updateOne(
+        { _id: issue.project },
+        { $pull: { 'columns.$[].issues': issue._id } }
+      );
+      await Project.updateOne(
+        { _id: issue.project },
+        { $push: { 'columns.$[col].issues': issue._id } },
+        { arrayFilters: [{ 'col._id': destination._id }] }
       );
     }
 
@@ -257,16 +284,7 @@ const updateIssue = async (
 };
 
 type UpdateIssueStatusReqBody = {
-  source:
-    | 'todoIssues'
-    | 'inProgressIssues'
-    | 'inReviewIssues'
-    | 'completedIssues';
-  destination:
-    | 'todoIssues'
-    | 'inProgressIssues'
-    | 'inReviewIssues'
-    | 'completedIssues';
+  destinationColumnId: string;
   destinationIndex: number;
   userId: string;
 };
@@ -275,15 +293,12 @@ const updateIssueStatus = async (
   req: Request<ParamsDictionary, any, UpdateIssueStatusReqBody>,
   res: Response
 ) => {
-  const { source, destination, destinationIndex, userId } = req.body;
+  const { destinationColumnId, destinationIndex, userId } = req.body;
   const { issueId } = req.params;
 
-  const mapIssueTypes = {
-    todoIssues: 'to do',
-    inProgressIssues: 'in progress',
-    inReviewIssues: 'in review',
-    completedIssues: 'done',
-  } as const;
+  if (!isValidObjectId(issueId)) {
+    return res.status(400).json({ message: 'Invalid issue ID' });
+  }
 
   try {
     const issue = await Issue.findOne({ _id: issueId });
@@ -291,37 +306,45 @@ const updateIssueStatus = async (
       return res.status(404).json({ message: 'Issue not found' });
     }
 
-    issue.status = mapIssueTypes[destination];
-    if (destination === 'completedIssues' && source !== 'completedIssues') {
+    const columns = await getProjectColumns(issue.project);
+    if (!columns) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    const destination = columns.find((col) =>
+      col._id.equals(destinationColumnId)
+    );
+    if (!destination) {
+      return res.status(400).json({ message: 'Destination column not found' });
+    }
+    // The server determines the source column itself rather than trusting
+    // the client, so a stale board cannot corrupt the column arrays.
+    const source = findColumnOfIssue(columns, issue._id);
+
+    issue.status = toIssueStatus(destination.name);
+    if (destination.isDoneColumn && !source?.isDoneColumn) {
       issue.completedAt = new Date();
     }
-    if (destination !== 'completedIssues' && source === 'completedIssues') {
+    if (!destination.isDoneColumn && source?.isDoneColumn) {
       issue.completedAt = undefined;
     }
     await issue.save();
 
-    await Project.findOneAndUpdate(
-      {
-        _id: issue.project,
-      },
-      {
-        $pull: {
-          [source]: issue._id,
-        },
-      }
+    await Project.updateOne(
+      { _id: issue.project },
+      { $pull: { 'columns.$[].issues': issue._id } }
     );
-    await Project.findOneAndUpdate(
-      {
-        _id: issue.project,
-      },
+    await Project.updateOne(
+      { _id: issue.project },
       {
         $push: {
-          [destination]: {
+          'columns.$[col].issues': {
             $each: [issue._id],
-            $position: Number(destinationIndex),
+            $position: destinationIndex,
           },
         },
-      }
+      },
+      { arrayFilters: [{ 'col._id': destination._id }] }
     );
 
     const projectHistory = await ProjectHistory.findOne({
@@ -360,10 +383,7 @@ type PopulatedProject = {
   members: IProject['members'];
   description: IProject['description'];
   category: IProject['category'];
-  todoIssues: PopulatedIssue[];
-  inReviewIssues: PopulatedIssue[];
-  inProgressIssues: PopulatedIssue[];
-  completedIssues: PopulatedIssue[];
+  columns: (Omit<IColumn, 'issues'> & { issues: PopulatedIssue[] })[];
 };
 
 const getAllIssues = async (req: Request, res: Response) => {
@@ -378,16 +398,19 @@ const getAllIssues = async (req: Request, res: Response) => {
   }
 
   try {
+    const org = await Organization.findOne({ _id: orgId })
+      .select('projects')
+      .lean();
+    if (!org) {
+      return res.status(404).json({ message: 'Organization not found' });
+    }
+    await ensureColumns(org.projects);
+
     const organization = await Organization.findOne({ _id: orgId }).populate<{
       projects: PopulatedProject[];
     }>({
       path: 'projects',
-      populate: [
-        { path: 'todoIssues', select: 'type title project' },
-        { path: 'inProgressIssues', select: 'type title project' },
-        { path: 'inReviewIssues', select: 'type title project' },
-        { path: 'completedIssues', select: 'type title project' },
-      ],
+      populate: { path: 'columns.issues', select: 'type title project' },
     });
 
     if (!organization) {
@@ -400,12 +423,9 @@ const getAllIssues = async (req: Request, res: Response) => {
 
     let allIssues: PopulatedIssue[] = [];
     filteredProjects.forEach((project) => {
-      allIssues = allIssues.concat(
-        project.todoIssues,
-        project.inProgressIssues,
-        project.inReviewIssues,
-        project.completedIssues
-      );
+      project.columns.forEach((column) => {
+        allIssues = allIssues.concat(column.issues);
+      });
     });
 
     return res.json(allIssues);

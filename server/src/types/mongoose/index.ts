@@ -21,14 +21,18 @@ export interface PopulatedIssue extends IIssue {
   updatedAt: Date;
 }
 
+export interface PopulatedColumn {
+  _id: Types.ObjectId;
+  name: string;
+  issues: PopulatedIssue[];
+  isDoneColumn: boolean;
+}
+
 export interface PopulatedProject {
   _id: Types.ObjectId;
   name: string;
   members: PopulatedMembers[];
   description: string;
   category: string;
-  todoIssues: PopulatedIssue[];
-  inReviewIssues: PopulatedIssue[];
-  inProgressIssues: PopulatedIssue[];
-  completedIssues: PopulatedIssue[];
+  columns: PopulatedColumn[];
 }

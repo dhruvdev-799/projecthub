@@ -2,8 +2,11 @@ import { Anchor, Avatar, Badge, Table, Tooltip } from '@mantine/core';
 import React from 'react';
 import { Link } from 'react-router-dom';
 
+import SortableTh from 'components/SortableTh';
+import { useSortableData } from 'hooks/useSortableData';
 import { Project } from 'types';
 import { getInitials } from 'utils/getInitials';
+import { SortAccessor } from 'utils/sortItems';
 
 import ActionsBtn from './ActionsBtn';
 import styles from './ProjectsTable.module.css';
@@ -13,7 +16,21 @@ type ProjectsTableProps = {
   orgId: string | undefined;
 };
 
+type ProjectSortKey = 'name' | 'category' | 'members';
+
+const projectSortAccessors: Record<ProjectSortKey, SortAccessor<Project>> = {
+  name: (project) => project.name,
+  category: (project) => project.category,
+  members: (project) => project.members.length,
+};
+
 function ProjectsTable({ projects, orgId }: ProjectsTableProps) {
+  const { sortedItems, requestSort, getSortDirection } = useSortableData(
+    projects,
+    projectSortAccessors,
+    { key: 'name', direction: 'asc' }
+  );
+
   return (
     <div className={styles.container}>
       <Table
@@ -25,13 +42,29 @@ function ProjectsTable({ projects, orgId }: ProjectsTableProps) {
         <thead>
           <tr>
             <th className={styles['action-column']}>&nbsp;</th>
-            <th className={styles['name-column']}>NAME</th>
-            <th>CATEGORY</th>
-            <th>MEMBERS</th>
+            <SortableTh
+              className={styles['name-column']}
+              sorted={getSortDirection('name')}
+              onSort={() => requestSort('name')}
+            >
+              NAME
+            </SortableTh>
+            <SortableTh
+              sorted={getSortDirection('category')}
+              onSort={() => requestSort('category')}
+            >
+              CATEGORY
+            </SortableTh>
+            <SortableTh
+              sorted={getSortDirection('members')}
+              onSort={() => requestSort('members')}
+            >
+              MEMBERS
+            </SortableTh>
           </tr>
         </thead>
         <tbody>
-          {projects.map((project) => (
+          {sortedItems.map((project) => (
             <tr key={project._id}>
               <td>
                 <ActionsBtn project={project} orgId={orgId} />

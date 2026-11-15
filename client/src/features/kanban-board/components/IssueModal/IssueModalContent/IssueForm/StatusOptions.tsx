@@ -2,19 +2,28 @@ import { Select } from '@mantine/core';
 import { UseFormReturnType } from '@mantine/form';
 import React from 'react';
 
+import { Column } from 'types';
+import { toIssueStatus } from 'utils/columns';
+
 import { FormValues } from './types';
 
-function StatusOptions({ form }: { form: UseFormReturnType<FormValues> }) {
+type StatusOptionsProps = {
+  form: UseFormReturnType<FormValues>;
+  columns: Column[];
+};
+
+function StatusOptions({ form, columns }: StatusOptionsProps) {
+  // Options follow the board's current columns and order
+  const data = columns.map((column) => ({
+    value: toIssueStatus(column.name),
+    label: column.name.toUpperCase(),
+  }));
+
   return (
     <Select
       label="Status"
       withAsterisk
-      data={[
-        { value: 'to do', label: 'TO DO' },
-        { value: 'in progress', label: 'IN PROGRESS' },
-        { value: 'in review', label: 'IN REVIEW' },
-        { value: 'done', label: 'DONE' },
-      ]}
+      data={data}
       {...form.getInputProps('status')}
     />
   );

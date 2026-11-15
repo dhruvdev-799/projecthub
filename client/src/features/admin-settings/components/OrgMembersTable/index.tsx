@@ -2,7 +2,10 @@ import { Badge, Table } from '@mantine/core';
 import dayjs from 'dayjs';
 import React from 'react';
 
+import SortableTh from 'components/SortableTh';
+import { useSortableData } from 'hooks/useSortableData';
 import { User } from 'types';
+import { memberSortAccessors } from 'utils/sortAccessors';
 
 import ActionsBtn from './ActionsBtn';
 import styles from './OrgMembersTable.module.css';
@@ -14,6 +17,12 @@ type OrgMembersTableProps = {
 };
 
 function OrgMembersTable({ members, user, orgId }: OrgMembersTableProps) {
+  const { sortedItems, requestSort, getSortDirection } = useSortableData(
+    members,
+    memberSortAccessors,
+    { key: 'name', direction: 'asc' }
+  );
+
   return (
     <div className={styles.container}>
       <Table
@@ -25,14 +34,34 @@ function OrgMembersTable({ members, user, orgId }: OrgMembersTableProps) {
         <thead>
           <tr>
             <th className={styles.action}>&nbsp;</th>
-            <th>NAME</th>
-            <th>POSITION</th>
-            <th>ROLE</th>
-            <th>MEMBER SINCE</th>
+            <SortableTh
+              sorted={getSortDirection('name')}
+              onSort={() => requestSort('name')}
+            >
+              NAME
+            </SortableTh>
+            <SortableTh
+              sorted={getSortDirection('position')}
+              onSort={() => requestSort('position')}
+            >
+              POSITION
+            </SortableTh>
+            <SortableTh
+              sorted={getSortDirection('role')}
+              onSort={() => requestSort('role')}
+            >
+              ROLE
+            </SortableTh>
+            <SortableTh
+              sorted={getSortDirection('memberSince')}
+              onSort={() => requestSort('memberSince')}
+            >
+              MEMBER SINCE
+            </SortableTh>
           </tr>
         </thead>
         <tbody>
-          {members.map((member) => (
+          {sortedItems.map((member) => (
             <tr key={member._id}>
               <td>
                 {member._id !== user._id && (

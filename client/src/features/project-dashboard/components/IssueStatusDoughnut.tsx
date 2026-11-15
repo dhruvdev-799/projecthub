@@ -7,6 +7,7 @@ import { Doughnut } from 'react-chartjs-2';
 import { Ticket } from 'tabler-icons-react';
 
 import { Project } from 'types';
+import { getColumnColors, getIssueCounts } from 'utils/columns';
 
 type IssueStatusDoughnutProps = {
   project: Project;
@@ -37,11 +38,7 @@ const textCenter: Plugin<'doughnut'> = {
 function IssueStatusDoughnut({ project }: IssueStatusDoughnutProps) {
   const { ref, width } = useElementSize();
 
-  const totalIssues =
-    project.todoIssues.length +
-    project.inProgressIssues.length +
-    project.inReviewIssues.length +
-    project.completedIssues.length;
+  const { total: totalIssues } = getIssueCounts(project);
 
   if (totalIssues === 0) {
     return (
@@ -55,16 +52,11 @@ function IssueStatusDoughnut({ project }: IssueStatusDoughnutProps) {
   }
 
   const doughnutData = {
-    labels: ['TO DO', 'IN PROGRESS', 'IN REVIEW', 'DONE'],
+    labels: project.columns.map((column) => column.name.toUpperCase()),
     datasets: [
       {
-        data: [
-          project.todoIssues.length,
-          project.inProgressIssues.length,
-          project.inReviewIssues.length,
-          project.completedIssues.length,
-        ],
-        backgroundColor: ['#D0BFFF', '#9775FA', '#7048E8', '#5F3DC4'],
+        data: project.columns.map((column) => column.issues.length),
+        backgroundColor: getColumnColors(project.columns.length),
       },
     ],
   };

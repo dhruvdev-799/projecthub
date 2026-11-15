@@ -14,6 +14,7 @@ import { CreateIssueFormValues } from './types';
 type CreateIssueFormProps = {
   onCloseCreateIssueForm: () => void;
   status: Issue['status'];
+  columnId: string;
   projectId: string | undefined;
   userId: string;
   orgId: string | undefined;
@@ -23,6 +24,7 @@ type CreateIssueFormProps = {
 function CreateIssueForm({
   onCloseCreateIssueForm,
   status,
+  columnId,
   projectId,
   userId,
   orgId,
@@ -58,6 +60,7 @@ function CreateIssueForm({
     createIssueMutation.mutate({
       ...values,
       status,
+      columnId,
       project: projectId,
       reporter: userId,
       isDemo: isDemoUser,

@@ -26,7 +26,8 @@ export type Issue = {
   project: string;
   type: 'task' | 'story' | 'bug';
   priority: 'low' | 'medium' | 'high';
-  status: 'to do' | 'in progress' | 'in review' | 'done';
+  // Lowercased name of the board column the issue belongs to
+  status: string;
   title: string;
   description?: string;
   reporter: string;
@@ -37,16 +38,22 @@ export type Issue = {
   updatedAt: string;
 };
 
+export type Column<T = Issue> = {
+  _id: string;
+  name: string;
+  issues: T[];
+  // Issues in this column count as completed
+  isDoneColumn: boolean;
+};
+
 export type Project<T = Issue, U = User<string>> = {
   _id: string;
   name: string;
   members: U[];
   description: string;
   category: 'business' | 'marketing' | 'software';
-  todoIssues: T[];
-  inReviewIssues: T[];
-  inProgressIssues: T[];
-  completedIssues: T[];
+  // Board columns in display order
+  columns: Column<T>[];
 };
 
 export type ProjectHistory = {

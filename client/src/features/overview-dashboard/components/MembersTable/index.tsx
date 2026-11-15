@@ -5,6 +5,10 @@ import React from 'react';
 import { useGetOrg } from 'api/organizations/getOrg';
 import Card from 'components/Card/Card';
 import FailedToLoad from 'components/FailedToLoad';
+import SortableTh from 'components/SortableTh';
+import { useSortableData } from 'hooks/useSortableData';
+import { Organization } from 'types';
+import { memberSortAccessors } from 'utils/sortAccessors';
 
 import styles from './MembersTable.module.css';
 import TableSkeleton from './TableSkeleton';
@@ -13,8 +17,15 @@ type MembersTableProps = {
   orgId: string | undefined;
 };
 
+const NO_MEMBERS: Organization['members'] = [];
+
 function MembersTable({ orgId }: MembersTableProps) {
   const { data: org, isLoading, isError } = useGetOrg(orgId);
+  const { sortedItems: members, requestSort, getSortDirection } =
+    useSortableData(org?.members ?? NO_MEMBERS, memberSortAccessors, {
+      key: 'name',
+      direction: 'asc',
+    });
 
   if (isLoading) {
     return <TableSkeleton />;
@@ -39,14 +50,34 @@ function MembersTable({ orgId }: MembersTableProps) {
       >
         <thead>
           <tr>
-            <th>Name</th>
-            <th>Position</th>
-            <th>Role</th>
-            <th>Member Since</th>
+            <SortableTh
+              sorted={getSortDirection('name')}
+              onSort={() => requestSort('name')}
+            >
+              Name
+            </SortableTh>
+            <SortableTh
+              sorted={getSortDirection('position')}
+              onSort={() => requestSort('position')}
+            >
+              Position
+            </SortableTh>
+            <SortableTh
+              sorted={getSortDirection('role')}
+              onSort={() => requestSort('role')}
+            >
+              Role
+            </SortableTh>
+            <SortableTh
+              sorted={getSortDirection('memberSince')}
+              onSort={() => requestSort('memberSince')}
+            >
+              Member Since
+            </SortableTh>
           </tr>
         </thead>
         <tbody>
-          {org.members.map((member) => (
+          {members.map((member) => (
             <tr key={member._id}>
               <td>{`${member.firstName} ${member.lastName}`}</td>
               <td>{member.position}</td>

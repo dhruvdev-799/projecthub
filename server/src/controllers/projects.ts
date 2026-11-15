@@ -7,6 +7,7 @@ import ProjectHistory from 'models/projectHistory';
 import Project from 'models/projects';
 import User from 'models/users';
 import { PopulatedProject } from 'types/mongoose';
+import { buildColumns, ensureColumns, isValidObjectId } from 'utils/columns';
 import { getIssuesLast7Days } from 'utils/getIssuesLast7Days';
 
 const getProjectsByOrgId = async (req: Request, res: Response) => {
@@ -21,16 +22,21 @@ const getProjectsByOrgId = async (req: Request, res: Response) => {
     if (!orgId) {
       return res.status(400).json({ message: 'Missing organization ID' });
     }
+    const org = await Organization.findOne({ _id: orgId })
+      .select('projects')
+      .lean();
+    if (!org) {
+      return res.status(404).json({ message: 'Organization not found' });
+    }
+    await ensureColumns(org.projects);
+
     const organization = await Organization.findOne({ _id: orgId }).populate<{
       projects: PopulatedProject[];
     }>({
       path: 'projects',
       populate: [
         { path: 'members', select: '-password' },
-        { path: 'todoIssues' },
-        { path: 'inProgressIssues' },
-        { path: 'inReviewIssues' },
-        { path: 'completedIssues' },
+        { path: 'columns.issues' },
       ],
     });
     if (!organization) {
@@ -73,6 +79,7 @@ const createProject = async (
       members: [userId],
       description,
       category,
+      columns: buildColumns(),
       expireAt: isDemo
         ? new Date(Date.now() + 1000 * 60 * 60 * 12.5)
         : undefined,
@@ -117,6 +124,11 @@ const getProjectById = async (req: Request, res: Response) => {
   }
 
   try {
+    if (!isValidObjectId(req.params.projectId)) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+    await ensureColumns([req.params.projectId]);
+
     const project = await Project.findOne({
       _id: req.params.projectId,
       members: userId,
@@ -125,10 +137,7 @@ const getProjectById = async (req: Request, res: Response) => {
         path: 'members',
         select: '-password',
       })
-      .populate('todoIssues')
-      .populate('inReviewIssues')
-      .populate('inProgressIssues')
-      .populate('completedIssues');
+      .populate('columns.issues');
     if (!project) {
       return res.status(404).json({ message: 'Project not found' });
     }
@@ -149,21 +158,21 @@ const updateProject = async (
   res: Response
 ) => {
   const { projectId } = req.params;
+  const { name, description, category } = req.body;
 
   try {
+    await ensureColumns([projectId]);
+
     const updatedProject = await Project.findOneAndUpdate(
       { _id: projectId },
-      req.body,
+      { name, description, category },
       { new: true, runValidators: true }
     )
       .populate({
         path: 'members',
         select: '-password',
       })
-      .populate('todoIssues')
-      .populate('inReviewIssues')
-      .populate('inProgressIssues')
-      .populate('completedIssues');
+      .populate('columns.issues');
 
     if (!updatedProject) {
       return res.status(404).json({ message: 'Project not found' });

@@ -1,23 +1,25 @@
 import { useDebouncedValue } from '@mantine/hooks';
 import React, { useEffect, useLayoutEffect, useState } from 'react';
-import { DragDropContext, DropResult } from 'react-beautiful-dnd';
+import { DragDropContext, Droppable, DropResult } from 'react-beautiful-dnd';
 import { useParams } from 'react-router-dom';
 
-import {
-  SourceOrDestination,
-  useUpdateIssueStatus,
-} from 'api/issues/updateIssueStatus';
+import { useReorderColumns } from 'api/columns/reorderColumns';
+import { useUpdateIssueStatus } from 'api/issues/updateIssueStatus';
 import { useGetProject } from 'api/projects/getProject';
 import MainHeading from 'components/MainHeading';
 import NotFound from 'components/NotFound';
 import { useUser } from 'hooks/useUser';
 import { Issue, Project } from 'types';
+import { moveIssue, moveItem } from 'utils/columns';
 
+import AddColumn from '../ColumnManagement/AddColumn';
 import IssueModal from '../IssueModal';
 import IssuesFilter from '../IssuesFilter';
 import KanbanCard from '../KanbanCard';
 import PageSkeleton from '../PageSkeleton';
 import styles from './KanbanBoard.module.css';
+
+const COLUMN_DND_TYPE = 'COLUMN';
 
 export function KanbanBoard() {
   const { projectId } = useParams();
@@ -36,15 +38,21 @@ export function KanbanBoard() {
       members: [],
       description: '',
       category: 'business',
-      todoIssues: [],
-      inReviewIssues: [],
-      inProgressIssues: [],
-      completedIssues: [],
+      columns: [],
     }
   );
   const [isProjectLoaded, setIsProjectLoaded] = useState(false);
 
   const updateIssueStatusMutation = useUpdateIssueStatus(project?._id || '');
+  const reorderColumnsMutation = useReorderColumns(
+    project?._id || '',
+    user.org?._id
+  );
+
+  // Column management is restricted to admins and project managers (also
+  // enforced by the server)
+  const canManageColumns =
+    user.role === 'admin' || user.role === 'project manager';
 
   const [titleFilter, setTitleFilter] = useState('');
   const [debouncedTitleFilter] = useDebouncedValue(titleFilter, 350);
@@ -94,7 +102,7 @@ export function KanbanBoard() {
   };
 
   const onDragEnd = (result: DropResult) => {
-    const { draggableId: issueId, source, destination } = result;
+    const { draggableId, source, destination, type } = result;
 
     if (!destination) {
       return;
@@ -107,40 +115,72 @@ export function KanbanBoard() {
       return;
     }
 
+    // Whole column dragged: only the column order changes, never issues
+    if (type === COLUMN_DND_TYPE) {
+      const reorderedColumns = moveItem(
+        project.columns,
+        source.index,
+        destination.index
+      );
+      setProject((prev) => ({ ...prev, columns: reorderedColumns }));
+      reorderColumnsMutation.mutate({
+        columnIds: reorderedColumns.map((column) => column._id),
+      });
+      return;
+    }
+
+    // Issue dragged within or between columns (droppableId = column ID).
+    // dnd indexes refer to the *filtered* lists, so translate them to
+    // positions in the full column arrays.
+    const sourceColumn = project.columns.find(
+      (column) => column._id === source.droppableId
+    );
+    const destinationColumn = project.columns.find(
+      (column) => column._id === destination.droppableId
+    );
+    if (!sourceColumn || !destinationColumn) {
+      return;
+    }
+
+    const sourceIndex = sourceColumn.issues.findIndex(
+      (issue) => issue._id === draggableId
+    );
+    const destinationIssues = destinationColumn.issues.filter(
+      (issue) => issue._id !== draggableId
+    );
+    const visibleDestinationIssues = filterIssues(destinationIssues);
+    let destinationIndex: number;
+    if (destination.index < visibleDestinationIssues.length) {
+      destinationIndex = destinationIssues.indexOf(
+        visibleDestinationIssues[destination.index]
+      );
+    } else if (visibleDestinationIssues.length > 0) {
+      destinationIndex =
+        destinationIssues.indexOf(
+          visibleDestinationIssues[visibleDestinationIssues.length - 1]
+        ) + 1;
+    } else {
+      destinationIndex = destinationIssues.length;
+    }
+
     updateIssueStatusMutation.mutate({
-      issueId,
-      source: source.droppableId as SourceOrDestination,
-      sourceIndex: source.index,
-      destination: destination.droppableId as SourceOrDestination,
-      destinationIndex: destination.index,
+      issueId: draggableId,
+      sourceColumnId: sourceColumn._id,
+      sourceIndex,
+      destinationColumnId: destinationColumn._id,
+      destinationIndex,
     });
 
-    setProject((prev) => {
-      const copiedSourceIssues = [
-        ...prev[source.droppableId as SourceOrDestination],
-      ];
-      const updatedIssue = copiedSourceIssues[source.index];
-
-      if (source.droppableId === destination.droppableId) {
-        copiedSourceIssues.splice(source.index, 1);
-        copiedSourceIssues.splice(destination.index, 0, updatedIssue);
-        return {
-          ...prev,
-          [source.droppableId]: copiedSourceIssues,
-        };
-      }
-
-      const copiedDestinationIssues = [
-        ...prev[destination.droppableId as SourceOrDestination],
-      ];
-      copiedSourceIssues.splice(source.index, 1);
-      copiedDestinationIssues.splice(destination.index, 0, updatedIssue);
-      return {
-        ...prev,
-        [source.droppableId]: copiedSourceIssues,
-        [destination.droppableId]: copiedDestinationIssues,
-      };
-    });
+    setProject((prev) => ({
+      ...prev,
+      columns: moveIssue(
+        prev.columns,
+        sourceColumn._id,
+        sourceIndex,
+        destinationColumn._id,
+        destinationIndex
+      ),
+    }));
   };
 
   if (isLoading) {
@@ -165,53 +205,55 @@ export function KanbanBoard() {
         setFilteredAssignees={setFilteredAssignees}
         members={project.members}
       />
+      <IssueModal
+        members={project.members}
+        columns={project.columns}
+        orgId={user.org?._id}
+        projectId={projectId || ''}
+      />
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className={styles.container}>
-          <IssueModal
-            members={project.members}
-            orgId={user.org?._id}
-            projectId={projectId || ''}
-          />
-          <KanbanCard
-            title="TO DO"
-            issues={filterIssues(project.todoIssues)}
-            id="todoIssues"
-            projectId={projectId}
-            userId={user._id}
-            members={project.members}
-            orgId={user.org?._id}
-            isDemoUser={user.isDemo || false}
-          />
-          <KanbanCard
-            title="IN PROGRESS"
-            issues={filterIssues(project.inProgressIssues)}
-            id="inProgressIssues"
-            projectId={projectId}
-            userId={user._id}
-            members={project.members}
-            orgId={user.org?._id}
-            isDemoUser={user.isDemo || false}
-          />
-          <KanbanCard
-            title="IN REVIEW"
-            issues={filterIssues(project.inReviewIssues)}
-            id="inReviewIssues"
-            projectId={projectId}
-            userId={user._id}
-            members={project.members}
-            orgId={user.org?._id}
-            isDemoUser={user.isDemo || false}
-          />
-          <KanbanCard
-            title="DONE"
-            issues={filterIssues(project.completedIssues)}
-            id="completedIssues"
-            projectId={projectId}
-            userId={user._id}
-            members={project.members}
-            orgId={user.org?._id}
-            isDemoUser={user.isDemo || false}
-          />
+        <div className={styles.board}>
+          <Droppable
+            droppableId="board"
+            direction="horizontal"
+            type={COLUMN_DND_TYPE}
+          >
+            {(provided, snapshot) => (
+              <div
+                ref={provided.innerRef}
+                {...provided.droppableProps}
+                className={
+                  snapshot.isDraggingOver
+                    ? `${styles.columns} ${styles.reordering}`
+                    : styles.columns
+                }
+              >
+                {project.columns.map((column, index) => (
+                  <KanbanCard
+                    key={column._id}
+                    column={column}
+                    index={index}
+                    issues={filterIssues(column.issues)}
+                    columns={project.columns}
+                    canManageColumns={canManageColumns}
+                    projectId={projectId}
+                    userId={user._id}
+                    members={project.members}
+                    orgId={user.org?._id}
+                    isDemoUser={user.isDemo || false}
+                  />
+                ))}
+                {provided.placeholder}
+              </div>
+            )}
+          </Droppable>
+          {canManageColumns && projectId && (
+            <AddColumn
+              projectId={projectId}
+              orgId={user.org?._id}
+              columns={project.columns}
+            />
+          )}
         </div>
       </DragDropContext>
     </>

@@ -1,25 +1,28 @@
-import { Card } from '@mantine/core';
-import { useIsMutating } from '@tanstack/react-query';
+import { Card, Tooltip } from '@mantine/core';
+import { useIsFetching, useIsMutating } from '@tanstack/react-query';
 import React, { useState } from 'react';
-import { Droppable } from 'react-beautiful-dnd';
+import { Draggable, Droppable } from 'react-beautiful-dnd';
 import { useSearchParams } from 'react-router-dom';
+import { CircleCheck, GripVertical } from 'tabler-icons-react';
 
-import { Issue, Project, User } from 'types';
+import { Column, Issue, User } from 'types';
+import { toIssueStatus } from 'utils/columns';
 
+import ColumnMenu from '../ColumnManagement/ColumnMenu';
 import CreateIssueBtn from './CreateIssueBtn';
 import CreateIssueForm from './CreateIssueForm';
 import IssueCard from './IssueCard';
 import styles from './KanbanCard.module.css';
 
-type ProjectIssues = keyof Pick<
-  Project,
-  'todoIssues' | 'inProgressIssues' | 'inReviewIssues' | 'completedIssues'
->;
+export const ISSUE_DND_TYPE = 'ISSUE';
 
 type KanbanCardProps = {
-  title: string;
+  column: Column;
+  index: number;
+  // Issues to display (after filters); column.issues holds all of them
   issues: Issue[];
-  id: ProjectIssues;
+  columns: Column[];
+  canManageColumns: boolean;
   projectId: string | undefined;
   userId: string;
   members: User<string>[];
@@ -27,17 +30,12 @@ type KanbanCardProps = {
   isDemoUser: boolean;
 };
 
-const issueStatus: Record<ProjectIssues, Issue['status']> = {
-  todoIssues: 'to do',
-  inProgressIssues: 'in progress',
-  inReviewIssues: 'in review',
-  completedIssues: 'done',
-};
-
 function KanbanCard({
-  title,
+  column,
+  index,
   issues,
-  id,
+  columns,
+  canManageColumns,
   projectId,
   userId,
   members,
@@ -46,6 +44,7 @@ function KanbanCard({
 }: KanbanCardProps) {
   const setSearchParams = useSearchParams()[1];
   const isMutating = useIsMutating();
+  const isFetchingProject = useIsFetching({ queryKey: ['projects'] });
   const [openCreateIssueForm, setOpenCreateIssueForm] = useState(false);
 
   const onOpenCreateIssueForm = () => {
@@ -57,52 +56,123 @@ function KanbanCard({
   };
 
   return (
-    <Card p={5} radius="md" className={styles.card}>
-      <h2 className={styles.title}>
-        <span>{title}</span>
-        <span>{issues.length}</span>
-      </h2>
-      <Droppable droppableId={id}>
-        {(provided) => (
-          <div
-            ref={provided.innerRef}
-            {...provided.droppableProps}
-            className={styles['issues-container']}
+    <Draggable
+      draggableId={column._id}
+      index={index}
+      isDragDisabled={
+        !canManageColumns || isMutating > 0 || isFetchingProject > 0
+      }
+    >
+      {(columnProvided, columnSnapshot) => (
+        <div
+          ref={columnProvided.innerRef}
+          {...columnProvided.draggableProps}
+          className={styles.column}
+        >
+          <Card
+            p={5}
+            radius="md"
+            className={
+              columnSnapshot.isDragging
+                ? `${styles.card} ${styles.dragging}`
+                : styles.card
+            }
           >
-            {issues.map((issue, index) => (
-              <IssueCard
-                key={issue._id}
-                id={issue._id}
-                index={index}
-                title={issue.title}
-                type={issue.type}
-                priority={issue.priority}
-                assigneeId={issue.assignee}
-                members={members}
-                onClick={() => {
-                  if (isMutating > 0) return;
-                  setSearchParams({ selectedIssue: issue._id });
-                }}
-              />
-            ))}
-            {provided.placeholder}
-            {!openCreateIssueForm && (
-              <CreateIssueBtn onOpenCreateIssueForm={onOpenCreateIssueForm} />
-            )}
-            {openCreateIssueForm && (
-              <CreateIssueForm
-                onCloseCreateIssueForm={onCloseCreateIssueForm}
-                status={issueStatus[id]}
-                projectId={projectId}
-                userId={userId}
-                orgId={orgId}
-                isDemoUser={isDemoUser}
-              />
-            )}
-          </div>
-        )}
-      </Droppable>
-    </Card>
+            <div className={styles.header}>
+              <h2
+                className={
+                  canManageColumns
+                    ? `${styles.title} ${styles['drag-handle']}`
+                    : styles.title
+                }
+                {...columnProvided.dragHandleProps}
+                aria-label={
+                  canManageColumns
+                    ? `${column.name} column. Press space to move this column.`
+                    : undefined
+                }
+              >
+                {canManageColumns && (
+                  <GripVertical
+                    size={14}
+                    className={styles.grip}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className={styles.name}>{column.name}</span>
+                <span>{issues.length}</span>
+                {column.isDoneColumn && (
+                  <Tooltip
+                    label="Completion column: issues here count as done"
+                    withArrow
+                    openDelay={300}
+                  >
+                    <span className={styles.done}>
+                      <CircleCheck size={16} aria-label="Completion column" />
+                    </span>
+                  </Tooltip>
+                )}
+              </h2>
+              {canManageColumns && projectId && (
+                <ColumnMenu
+                  column={column}
+                  columns={columns}
+                  projectId={projectId}
+                  orgId={orgId}
+                />
+              )}
+            </div>
+            <Droppable droppableId={column._id} type={ISSUE_DND_TYPE}>
+              {(provided, snapshot) => (
+                <div
+                  ref={provided.innerRef}
+                  {...provided.droppableProps}
+                  className={
+                    snapshot.isDraggingOver
+                      ? `${styles['issues-container']} ${styles.over}`
+                      : styles['issues-container']
+                  }
+                >
+                  {issues.map((issue, issueIndex) => (
+                    <IssueCard
+                      key={issue._id}
+                      id={issue._id}
+                      index={issueIndex}
+                      title={issue.title}
+                      type={issue.type}
+                      priority={issue.priority}
+                      assigneeId={issue.assignee}
+                      members={members}
+                      onClick={() => {
+                        if (isMutating > 0) return;
+                        setSearchParams({ selectedIssue: issue._id });
+                      }}
+                    />
+                  ))}
+                  {provided.placeholder}
+                  {!openCreateIssueForm && (
+                    <CreateIssueBtn
+                      onOpenCreateIssueForm={onOpenCreateIssueForm}
+                    />
+                  )}
+                  {openCreateIssueForm && (
+                    <CreateIssueForm
+                      onCloseCreateIssueForm={onCloseCreateIssueForm}
+                      status={toIssueStatus(column.name)}
+                      columnId={column._id}
+                      projectId={projectId}
+                      userId={userId}
+                      orgId={orgId}
+                      isDemoUser={isDemoUser}
+                    />
+                  )}
+                </div>
+              )}
+            </Droppable>
+          </Card>
+        </div>
+      )}
+    </Draggable>
   );
 }
 

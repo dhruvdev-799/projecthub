@@ -13,7 +13,8 @@ import storage from 'utils/storage';
 type IssueData = {
   type: 'task' | 'story' | 'bug';
   priority: 'low' | 'medium' | 'high';
-  status: 'to do' | 'in progress' | 'in review' | 'done';
+  // Lowercased name of the destination column
+  status: string;
   title: string;
   description: string | undefined;
   reporter: string;

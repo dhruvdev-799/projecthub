@@ -3,7 +3,7 @@ import { useForm } from '@mantine/form';
 import React from 'react';
 
 import { useUpdateIssue } from 'api/issues/updateIssue';
-import { Issue, User } from 'types';
+import { Column, Issue, User } from 'types';
 
 import AssigneeOptions from './AssigneeOptions';
 import DescriptionInput from './DescriptionInput';
@@ -21,6 +21,7 @@ type IssueFormProps = {
   issue: Issue;
   onCloseIssueModal: () => void;
   members: User<string>[];
+  columns: Column[];
   orgId: string | undefined;
 };
 
@@ -28,6 +29,7 @@ function IssueForm({
   issue,
   onCloseIssueModal,
   members,
+  columns,
   orgId,
 }: IssueFormProps) {
   const form = useForm<FormValues>({
@@ -88,7 +90,7 @@ function IssueForm({
         <DescriptionInput form={form} />
         <div className={styles.options}>
           <TypeOptions form={form} />
-          <StatusOptions form={form} />
+          <StatusOptions form={form} columns={columns} />
           <PriorityOptions form={form} />
         </div>
       </div>

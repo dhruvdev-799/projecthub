@@ -1,16 +1,87 @@
+/* Wrapper used by react-beautiful-dnd; margin (not gap) keeps dnd measurements accurate */
+.column {
+  flex: 0 0 300px;
+  width: 300px;
+  margin-right: 10px;
+}
+
+@media (max-width: 425px) {
+  .column {
+    flex-basis: 260px;
+    width: 260px;
+  }
+}
+
 .card {
   background-color: #e9ecef;
+  transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+.dragging {
+  background-color: #f3f0ff;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+  transform: rotate(1.5deg);
+  outline: 2px solid #845ef7;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-right: 6px;
 }
 
 .title {
   color: #5d6b83;
   font-size: 0.875rem;
   font-weight: 500;
+  text-transform: uppercase;
   display: flex;
+  align-items: center;
   gap: 15px;
   padding: 10px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px;
+}
+
+.drag-handle {
+  gap: 10px;
+  cursor: grab;
+}
+
+.drag-handle:hover {
+  background-color: #dee2e6;
+}
+
+.drag-handle:focus-visible {
+  outline: 2px solid #845ef7;
+  outline-offset: 1px;
+}
+
+.grip {
+  flex-shrink: 0;
+  margin-right: -6px;
+  color: #adb5bd;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.done {
+  display: flex;
+  color: #37b24d;
 }
 
 .issues-container {
   min-height: 350px;
+  border-radius: 4px;
+  transition: background-color 150ms ease;
+}
+
+.over {
+  background-color: #dee2e6;
 }

@@ -1,13 +1,9 @@
 import { Project } from 'types';
 
+import { getAllIssues } from './columns';
+
 export const getIssueTypes = (project: Project) => {
-  const { todoIssues, inProgressIssues, inReviewIssues, completedIssues } =
-    project;
-  const allIssues = todoIssues.concat(
-    inProgressIssues,
-    inReviewIssues,
-    completedIssues
-  );
+  const allIssues = getAllIssues(project);
 
   let tasks = 0;
   let stories = 0;

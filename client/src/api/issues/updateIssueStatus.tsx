@@ -7,20 +7,15 @@ import { ExclamationMark } from 'tabler-icons-react';
 
 import { customAxios } from 'lib/axios';
 import { Issue, Project } from 'types';
+import { moveIssue } from 'utils/columns';
 import { refetchUserOnError } from 'utils/refetchUserOnError';
 import storage from 'utils/storage';
 
-export type SourceOrDestination =
-  | 'todoIssues'
-  | 'inProgressIssues'
-  | 'inReviewIssues'
-  | 'completedIssues';
-
 type UpdateIssueData = {
   issueId: string;
-  source: SourceOrDestination;
+  sourceColumnId: string;
   sourceIndex: number;
-  destination: SourceOrDestination;
+  destinationColumnId: string;
   destinationIndex: number;
 };
 
@@ -30,8 +25,7 @@ type Payload = JwtPayload & {
 
 const updateIssueStatus = async ({
   issueId,
-  source,
-  destination,
+  destinationColumnId,
   destinationIndex,
 }: UpdateIssueData): Promise<Issue> => {
   const token = storage.getToken();
@@ -42,9 +36,9 @@ const updateIssueStatus = async ({
   const decoded = jwt_decode<Payload>(token);
   const userId = decoded._id;
 
+  // The server works out the source column itself
   const { data } = await customAxios.patch<Issue>(`/issues/${issueId}/status`, {
-    source,
-    destination,
+    destinationColumnId,
     destinationIndex,
     userId,
   });
@@ -57,9 +51,9 @@ export const useUpdateIssueStatus = (projectId: string) => {
   return useMutation({
     mutationFn: updateIssueStatus,
     onMutate: async ({
-      source,
+      sourceColumnId,
       sourceIndex,
-      destination,
+      destinationColumnId,
       destinationIndex,
     }) => {
       await queryClient.cancelQueries({
@@ -71,33 +65,20 @@ export const useUpdateIssueStatus = (projectId: string) => {
         projectId,
       ]);
 
-      queryClient.setQueryData<Project>(['projects', projectId], (old) => {
-        if (old) {
-          if (source === destination) {
-            const copiedIssues = [...old[source]];
-            const updatedIssue = copiedIssues[sourceIndex];
-            copiedIssues.splice(sourceIndex, 1);
-            copiedIssues.splice(destinationIndex, 0, updatedIssue);
-            return {
+      queryClient.setQueryData<Project>(['projects', projectId], (old) =>
+        old
+          ? {
               ...old,
-              [source]: copiedIssues,
-            };
-          }
-
-          const copiedSourceIssues = [...old[source]];
-          const copiedDestinationIssues = [...old[destination]];
-          const updatedIssue = copiedSourceIssues[sourceIndex];
-          copiedSourceIssues.splice(sourceIndex, 1);
-          copiedDestinationIssues.splice(destinationIndex, 0, updatedIssue);
-          return {
-            ...old,
-            [source]: copiedSourceIssues,
-            [destination]: copiedDestinationIssues,
-          };
-        }
-
-        return old;
-      });
+              columns: moveIssue(
+                old.columns,
+                sourceColumnId,
+                sourceIndex,
+                destinationColumnId,
+                destinationIndex
+              ),
+            }
+          : old
+      );
 
       return { previousProjectData };
     },

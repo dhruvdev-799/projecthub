@@ -2,6 +2,7 @@ import { MediaQuery, RingProgress, Stack, Text } from '@mantine/core';
 import React from 'react';
 
 import { Project } from 'types';
+import { getIssueCounts } from 'utils/columns';
 
 type IssuesProgressProps = {
   projects: Project[];
@@ -12,12 +13,9 @@ function IssuesProgress({ projects }: IssuesProgressProps) {
   let totalCompletedIssues = 0;
 
   projects.forEach((project) => {
-    totalCreatedIssues +=
-      project.todoIssues.length +
-      project.inProgressIssues.length +
-      project.inReviewIssues.length +
-      project.completedIssues.length;
-    totalCompletedIssues += project.completedIssues.length;
+    const { total, completed } = getIssueCounts(project);
+    totalCreatedIssues += total;
+    totalCompletedIssues += completed;
   });
 
   return (

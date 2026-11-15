@@ -3,7 +3,7 @@ import React, { useEffect } from 'react';
 import { ExclamationMark } from 'tabler-icons-react';
 
 import { useGetIssue } from 'api/issues/getIssue';
-import { User } from 'types';
+import { Column, User } from 'types';
 
 import IssueForm from './IssueForm';
 import IssueModalSkeleton from './IssueModalSkeleton';
@@ -16,6 +16,7 @@ type IssueModalContentProps = {
   onOpenDeleteModal: () => void;
   onCloseDeleteModal: () => void;
   members: User<string>[];
+  columns: Column[];
   orgId: string | undefined;
   projectId: string;
 };
@@ -27,6 +28,7 @@ function IssueModalContent({
   onOpenDeleteModal,
   onCloseDeleteModal,
   members,
+  columns,
   orgId,
   projectId,
 }: IssueModalContentProps) {
@@ -66,6 +68,7 @@ function IssueModalContent({
         issue={issue}
         onCloseIssueModal={onCloseIssueModal}
         members={members}
+        columns={columns}
         orgId={orgId}
       />
     </>
