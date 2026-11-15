@@ -4,12 +4,12 @@ import {
   Divider,
   Group,
   MediaQuery,
-  TextInput,
+  Text,
   Tooltip,
 } from '@mantine/core';
 import React from 'react';
-import { Search } from 'tabler-icons-react';
 
+import TableSearch from 'components/TableSearch';
 import { User } from 'types';
 import { getInitials } from 'utils/getInitials';
 
@@ -43,43 +43,65 @@ function IssuesFilter({
     });
   };
 
+  const hasFilters = titleFilter.length > 0 || filteredAssignees.length > 0;
+
   return (
-    <Group mt={10} mb={30}>
+    <Group
+      mt={14}
+      mb={16}
+      spacing="md"
+      role="search"
+      aria-label="Filter issues"
+    >
       <MediaQuery smallerThan={426} styles={{ width: '100%' }}>
-        <TextInput
-          placeholder="Filter issues"
-          icon={<Search size={16} color="#373A40" />}
-          aria-label="Filter issues"
+        <TableSearch
+          placeholder="Filter issues by title"
+          label="Filter issues by title"
           value={titleFilter}
-          onChange={(e) => setTitleFilter(e.target.value)}
+          onChange={setTitleFilter}
           w={300}
         />
       </MediaQuery>
-      <Group>
+      <Group spacing={8}>
+        <Text size="sm" color="dimmed" weight={600}>
+          Assignee:
+        </Text>
         <Avatar.Group spacing={5}>
-          {members.map((member) => (
-            <Tooltip
-              key={member._id}
-              label={`${member.firstName} ${member.lastName}`}
-              withArrow
-              position="bottom"
-              openDelay={300}
-            >
-              <Avatar
-                size="md"
-                radius="xl"
-                color="violet.7"
-                className={
-                  filteredAssignees.includes(member._id)
-                    ? `${styles.avatar} ${styles.active}`
-                    : styles.avatar
+          {members.map((member) => {
+            const isActive = filteredAssignees.includes(member._id);
+            const name = `${member.firstName} ${member.lastName}`;
+            return (
+              <Tooltip
+                key={member._id}
+                label={
+                  isActive
+                    ? `Showing ${name}'s issues`
+                    : `Show ${name}'s issues`
                 }
-                onClick={() => handleAvatarClick(member._id)}
+                withArrow
+                position="bottom"
+                openDelay={300}
               >
-                {getInitials(member.firstName, member.lastName)}
-              </Avatar>
-            </Tooltip>
-          ))}
+                <Avatar
+                  component="button"
+                  type="button"
+                  size="md"
+                  radius="xl"
+                  color="violet.7"
+                  aria-pressed={isActive}
+                  aria-label={`Filter by assignee ${name}`}
+                  className={
+                    isActive
+                      ? `${styles.avatar} ${styles.active}`
+                      : styles.avatar
+                  }
+                  onClick={() => handleAvatarClick(member._id)}
+                >
+                  {getInitials(member.firstName, member.lastName)}
+                </Avatar>
+              </Tooltip>
+            );
+          })}
         </Avatar.Group>
         <MediaQuery smallerThan={320} styles={{ display: 'none' }}>
           <Divider orientation="vertical" ml={6} />
@@ -87,6 +109,7 @@ function IssuesFilter({
         <Button
           variant="subtle"
           color="dark.3"
+          disabled={!hasFilters}
           onClick={() => {
             setTitleFilter('');
             setFilteredAssignees([]);
@@ -95,9 +118,12 @@ function IssuesFilter({
             root: {
               paddingLeft: 5,
               paddingRight: 5,
-              fontSize: 16,
+              fontSize: 15,
               '&:hover': {
                 backgroundColor: theme.colors.gray[2],
+              },
+              '&:disabled': {
+                backgroundColor: 'transparent',
               },
             },
           })}

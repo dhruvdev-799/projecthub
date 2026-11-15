@@ -32,13 +32,14 @@
 }
 
 .title {
-  color: #5d6b83;
-  font-size: 0.875rem;
-  font-weight: 500;
+  color: #495057;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 8px;
   padding: 10px;
   flex: 1;
   min-width: 0;
@@ -62,7 +63,7 @@
 .grip {
   flex-shrink: 0;
   margin-right: -6px;
-  color: #adb5bd;
+  color: #868e96;
 }
 
 .name {
@@ -84,4 +85,27 @@
 
 .over {
   background-color: #dee2e6;
+}
+
+.count {
+  flex-shrink: 0;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background-color: #dee2e6;
+  color: #495057;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 20px;
+}
+
+.empty {
+  margin: 4px 6px 8px;
+  padding: 14px 10px;
+  border: 1px dashed #ced4da;
+  border-radius: 6px;
+  color: #6c757d;
+  font-size: 0.85rem;
+  text-align: center;
 }

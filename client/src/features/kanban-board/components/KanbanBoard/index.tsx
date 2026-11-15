@@ -1,18 +1,30 @@
+import { Button, Center, SegmentedControl, Text } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { DragDropContext, Droppable, DropResult } from 'react-beautiful-dnd';
-import { useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import {
+  ArrowsHorizontal,
+  ChartPie,
+  LayoutKanban,
+  List,
+  Plus,
+} from 'tabler-icons-react';
 
 import { useReorderColumns } from 'api/columns/reorderColumns';
 import { useUpdateIssueStatus } from 'api/issues/updateIssueStatus';
 import { useGetProject } from 'api/projects/getProject';
 import MainHeading from 'components/MainHeading';
 import NotFound from 'components/NotFound';
+import { useHorizontalOverflow } from 'hooks/useHorizontalOverflow';
 import { useUser } from 'hooks/useUser';
 import { Issue, Project } from 'types';
-import { moveIssue, moveItem } from 'utils/columns';
+import { getAllIssues, moveIssue, moveItem } from 'utils/columns';
+import { IssueRow } from 'utils/issueSort';
 
 import AddColumn from '../ColumnManagement/AddColumn';
+import CreateIssueModal from '../CreateIssueModal';
+import IssueList from '../IssueList';
 import IssueModal from '../IssueModal';
 import IssuesFilter from '../IssuesFilter';
 import KanbanCard from '../KanbanCard';
@@ -57,6 +69,22 @@ export function KanbanBoard() {
   const [titleFilter, setTitleFilter] = useState('');
   const [debouncedTitleFilter] = useDebouncedValue(titleFilter, 350);
   const [filteredAssignees, setFilteredAssignees] = useState<string[]>([]);
+  const [createIssueOpened, setCreateIssueOpened] = useState(false);
+
+  // Board or list view, kept in the URL so it survives refreshes and links
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get('view') === 'list' ? 'list' : 'board';
+  const setView = (nextView: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextView === 'list') next.set('view', 'list');
+    else next.delete('view');
+    setSearchParams(next);
+  };
+
+  const { ref: boardRef, overflow } = useHorizontalOverflow<HTMLDivElement>([
+    isProjectLoaded,
+    view,
+  ]);
 
   /*
   Anti-pattern in React Query, but required for dnd to work:
@@ -99,6 +127,14 @@ export function KanbanBoard() {
     }
 
     return filteredIssues;
+  };
+
+  const allIssues = useMemo(() => getAllIssues(project), [project]);
+
+  const openIssue = (issue: IssueRow) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('selectedIssue', issue._id);
+    setSearchParams(next);
   };
 
   const onDragEnd = (result: DropResult) => {
@@ -197,7 +233,58 @@ export function KanbanBoard() {
 
   return (
     <>
-      <MainHeading title={project.name} />
+      <MainHeading
+        title={project.name}
+        description={
+          view === 'board'
+            ? 'Drag issues between columns to update their status, or click an issue to view and edit it.'
+            : 'All issues in this project. Click a column heading to sort, or a row to open the issue.'
+        }
+        actions={
+          <>
+            <SegmentedControl
+              value={view}
+              onChange={setView}
+              aria-label="Choose how issues are displayed"
+              data={[
+                {
+                  value: 'board',
+                  label: (
+                    <Center style={{ gap: 6 }}>
+                      <LayoutKanban size={16} />
+                      <span>Board</span>
+                    </Center>
+                  ),
+                },
+                {
+                  value: 'list',
+                  label: (
+                    <Center style={{ gap: 6 }}>
+                      <List size={16} />
+                      <span>List</span>
+                    </Center>
+                  ),
+                },
+              ]}
+            />
+            <Button
+              component={Link}
+              to={`/dashboard/${project._id}`}
+              variant="default"
+              leftIcon={<ChartPie size={16} />}
+            >
+              Project dashboard
+            </Button>
+            <Button
+              leftIcon={<Plus size={16} />}
+              onClick={() => setCreateIssueOpened(true)}
+              disabled={project.columns.length === 0}
+            >
+              New issue
+            </Button>
+          </>
+        }
+      />
       <IssuesFilter
         titleFilter={titleFilter}
         setTitleFilter={setTitleFilter}
@@ -211,51 +298,83 @@ export function KanbanBoard() {
         orgId={user.org?._id}
         projectId={projectId || ''}
       />
-      <DragDropContext onDragEnd={onDragEnd}>
-        <div className={styles.board}>
-          <Droppable
-            droppableId="board"
-            direction="horizontal"
-            type={COLUMN_DND_TYPE}
-          >
-            {(provided, snapshot) => (
-              <div
-                ref={provided.innerRef}
-                {...provided.droppableProps}
-                className={
-                  snapshot.isDraggingOver
-                    ? `${styles.columns} ${styles.reordering}`
-                    : styles.columns
-                }
-              >
-                {project.columns.map((column, index) => (
-                  <KanbanCard
-                    key={column._id}
-                    column={column}
-                    index={index}
-                    issues={filterIssues(column.issues)}
-                    columns={project.columns}
-                    canManageColumns={canManageColumns}
-                    projectId={projectId}
-                    userId={user._id}
-                    members={project.members}
-                    orgId={user.org?._id}
-                    isDemoUser={user.isDemo || false}
-                  />
-                ))}
-                {provided.placeholder}
-              </div>
-            )}
-          </Droppable>
-          {canManageColumns && projectId && (
-            <AddColumn
-              projectId={projectId}
-              orgId={user.org?._id}
-              columns={project.columns}
-            />
+      <CreateIssueModal
+        opened={createIssueOpened}
+        onClose={() => setCreateIssueOpened(false)}
+        project={project}
+        userId={user._id}
+        orgId={user.org?._id}
+        isDemoUser={user.isDemo || false}
+      />
+      {view === 'list' && (
+        <IssueList
+          project={project}
+          issues={filterIssues(allIssues)}
+          totalIssues={allIssues.length}
+          onOpenIssue={openIssue}
+        />
+      )}
+      {view === 'board' && (
+        <>
+          {(overflow.left || overflow.right) && (
+            <Text size="xs" color="dimmed" mb={6} className={styles.hint}>
+              <ArrowsHorizontal size={14} aria-hidden="true" />
+              {`${project.columns.length} columns. Scroll sideways to see them all.`}
+            </Text>
           )}
-        </div>
-      </DragDropContext>
+          <DragDropContext onDragEnd={onDragEnd}>
+            <div
+              className={`${styles.frame} ${
+                overflow.left ? styles['fade-left'] : ''
+              } ${overflow.right ? styles['fade-right'] : ''}`}
+            >
+              <div className={styles.board} ref={boardRef}>
+                <Droppable
+                  droppableId="board"
+                  direction="horizontal"
+                  type={COLUMN_DND_TYPE}
+                >
+                  {(provided, snapshot) => (
+                    <div
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      className={
+                        snapshot.isDraggingOver
+                          ? `${styles.columns} ${styles.reordering}`
+                          : styles.columns
+                      }
+                    >
+                      {project.columns.map((column, index) => (
+                        <KanbanCard
+                          key={column._id}
+                          column={column}
+                          index={index}
+                          issues={filterIssues(column.issues)}
+                          columns={project.columns}
+                          canManageColumns={canManageColumns}
+                          projectId={projectId}
+                          userId={user._id}
+                          members={project.members}
+                          orgId={user.org?._id}
+                          isDemoUser={user.isDemo || false}
+                        />
+                      ))}
+                      {provided.placeholder}
+                    </div>
+                  )}
+                </Droppable>
+                {canManageColumns && projectId && (
+                  <AddColumn
+                    projectId={projectId}
+                    orgId={user.org?._id}
+                    columns={project.columns}
+                  />
+                )}
+              </div>
+            </div>
+          </DragDropContext>
+        </>
+      )}
     </>
   );
 }

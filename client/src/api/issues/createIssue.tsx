@@ -6,7 +6,7 @@ import { Check, ExclamationMark } from 'tabler-icons-react';
 
 import { customAxios } from 'lib/axios';
 import { Issue, Project } from 'types';
-import { toIssueStatus } from 'utils/columns';
+import { getApiErrorMessage, toIssueStatus } from 'utils/columns';
 import { refetchUserOnError } from 'utils/refetchUserOnError';
 
 type CreateIssueData = {
@@ -18,6 +18,9 @@ type CreateIssueData = {
   status: string;
   columnId?: string;
   reporter: string;
+  description?: string;
+  assignee?: string;
+  dueDate?: Date;
   isDemo?: boolean;
 };
 
@@ -82,7 +85,10 @@ export const useCreateIssue = (
     onError: (err) => {
       showNotification({
         title: 'Error',
-        message: 'Failed to create issue. Please try again later.',
+        message: getApiErrorMessage(
+          err,
+          'Failed to create issue. Please try again later.'
+        ),
         color: 'red',
         icon: <ExclamationMark />,
       });

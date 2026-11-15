@@ -1,7 +1,9 @@
 import { Button, Group, Textarea } from '@mantine/core';
+import { DatePicker } from '@mantine/dates';
 import { useForm } from '@mantine/form';
 import { useClickOutside, useHotkeys, getHotkeyHandler } from '@mantine/hooks';
-import React from 'react';
+import React, { useRef } from 'react';
+import { Calendar } from 'tabler-icons-react';
 
 import { useCreateIssue } from 'api/issues/createIssue';
 import { Issue } from 'types';
@@ -30,12 +32,17 @@ function CreateIssueForm({
   orgId,
   isDemoUser,
 }: CreateIssueFormProps) {
-  const ref = useClickOutside(() => onCloseCreateIssueForm());
+  // The date picker's dropdown renders in a portal, so clicks inside it must
+  // not count as "outside" clicks that close the form
+  const isDatePickerOpen = useRef(false);
+  const ref = useClickOutside(() => {
+    if (!isDatePickerOpen.current) onCloseCreateIssueForm();
+  });
   useHotkeys([
     [
       'Escape',
       () => {
-        onCloseCreateIssueForm();
+        if (!isDatePickerOpen.current) onCloseCreateIssueForm();
       },
     ],
   ]);
@@ -45,6 +52,7 @@ function CreateIssueForm({
       title: '',
       type: 'task',
       priority: 'high',
+      dueDate: null,
     },
     validate: {
       title: (value) =>
@@ -57,8 +65,11 @@ function CreateIssueForm({
   });
 
   const handleSubmit = (values: CreateIssueFormValues) => {
+    const { dueDate, ...rest } = values;
     createIssueMutation.mutate({
-      ...values,
+      ...rest,
+      title: rest.title.trim(),
+      dueDate: dueDate || undefined,
       status,
       columnId,
       project: projectId,
@@ -96,6 +107,26 @@ function CreateIssueForm({
               },
             ],
           ])}
+        />
+        <DatePicker
+          size="xs"
+          placeholder="Due date (optional)"
+          aria-label="Due date (optional)"
+          inputFormat="D MMM YYYY"
+          clearable
+          icon={<Calendar size={14} />}
+          withinPortal
+          onDropdownOpen={() => {
+            isDatePickerOpen.current = true;
+          }}
+          onDropdownClose={() => {
+            // Let the closing click/keypress finish before re-enabling
+            setTimeout(() => {
+              isDatePickerOpen.current = false;
+            }, 0);
+          }}
+          mb={6}
+          {...form.getInputProps('dueDate')}
         />
         <Group noWrap spacing={5} className={styles.group}>
           <TypeOptions form={form} />

@@ -8,6 +8,7 @@ function TitleInput({ form }: { form: UseFormReturnType<FormValues> }) {
   return (
     <TextInput
       label="Title"
+      placeholder="Short summary of the work"
       withAsterisk
       {...form.getInputProps('title')}
       mb={10}

@@ -27,9 +27,12 @@ function IssueModal({ members, columns, orgId, projectId }: IssueModalProps) {
     setOpenDeleteModal(false);
   };
 
+  // Only remove the selected issue so other params (e.g. view) are kept
   const onCloseIssueModal = useCallback(() => {
-    setSearchParams();
-  }, [setSearchParams]);
+    const next = new URLSearchParams(searchParams);
+    next.delete('selectedIssue');
+    setSearchParams(next);
+  }, [searchParams, setSearchParams]);
 
   return (
     <Modal

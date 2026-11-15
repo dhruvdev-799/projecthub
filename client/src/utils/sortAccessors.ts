@@ -18,10 +18,27 @@ export type MemberSortKey = 'name' | 'position' | 'role' | 'memberSince';
 const roleRank = rankBy(ROLE_ORDER);
 
 /** Shared accessors for the organisation member tables. */
-export const memberSortAccessors: Record<MemberSortKey, SortAccessor<Member>> =
-  {
-    name: (member) => `${member.firstName} ${member.lastName}`,
-    position: (member) => member.position,
-    role: (member) => roleRank(member.role),
-    memberSince: (member) => toTimestamp(member.createdAt),
-  };
+export const memberSortAccessors: Record<
+  MemberSortKey,
+  SortAccessor<Member>
+> = {
+  name: (member) => `${member.firstName} ${member.lastName}`,
+  position: (member) => member.position,
+  role: (member) => roleRank(member.role),
+  memberSince: (member) => toTimestamp(member.createdAt),
+};
+
+/** Case-insensitive search over member name and position. */
+export const filterMembers = <T extends Member>(
+  members: T[],
+  query: string
+) => {
+  const normalized = query.trim().toLowerCase();
+  if (normalized === '') return members;
+  return members.filter((member) =>
+    [`${member.firstName} ${member.lastName}`, member.position ?? '']
+      .join(' ')
+      .toLowerCase()
+      .includes(normalized)
+  );
+};

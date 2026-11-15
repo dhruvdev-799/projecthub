@@ -7,6 +7,7 @@ import Organization from 'models/organizations';
 import ProjectHistory, { History } from 'models/projectHistory';
 import Project, { IColumn, IProject } from 'models/projects';
 import { ensureColumns, isValidObjectId, toIssueStatus } from 'utils/columns';
+import { toDueDate } from 'utils/dueDate';
 
 type CreateIssueReqBody = {
   project: string;
@@ -18,6 +19,9 @@ type CreateIssueReqBody = {
   // Optional: target column by ID (takes precedence over status)
   columnId?: string;
   reporter: string;
+  assignee?: string | null;
+  description?: string;
+  dueDate?: string | null;
   isDemo?: boolean;
 };
 
@@ -63,6 +67,8 @@ const createIssue = async (
 
     const newIssue = new Issue({
       ...issueData,
+      assignee: issueData.assignee || undefined,
+      dueDate: toDueDate(issueData.dueDate),
       status: toIssueStatus(column.name),
       completedAt: column.isDoneColumn ? new Date() : undefined,
       expireAt: issueData.isDemo
@@ -183,10 +189,10 @@ type UpdateIssueReqBody = {
   // Name of the destination board column (case-insensitive)
   status: string;
   title: string;
-  description: string | undefined;
+  description: string | null | undefined;
   reporter: string;
-  assignee: string | undefined;
-  dueDate: string | undefined;
+  assignee: string | null | undefined;
+  dueDate: string | null | undefined;
   updatedFields: string[];
   userId: string;
 };
@@ -234,12 +240,12 @@ const updateIssue = async (
     issue.priority = priority;
     issue.status = toIssueStatus(destination.name);
     issue.title = title;
-    issue.description = description;
+    issue.description = description || undefined;
     issue.reporter = new mongoose.Types.ObjectId(reporter);
     issue.assignee = assignee
       ? new mongoose.Types.ObjectId(assignee)
       : undefined;
-    issue.dueDate = dueDate ? new Date(dueDate) : undefined;
+    issue.dueDate = toDueDate(dueDate);
     if (destination.isDoneColumn && !source?.isDoneColumn) {
       issue.completedAt = new Date();
     }

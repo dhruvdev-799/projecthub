@@ -42,7 +42,7 @@ function KanbanCard({
   orgId,
   isDemoUser,
 }: KanbanCardProps) {
-  const setSearchParams = useSearchParams()[1];
+  const [searchParams, setSearchParams] = useSearchParams();
   const isMutating = useIsMutating();
   const isFetchingProject = useIsFetching({ queryKey: ['projects'] });
   const [openCreateIssueForm, setOpenCreateIssueForm] = useState(false);
@@ -91,6 +91,9 @@ function KanbanCard({
                     ? `${column.name} column. Press space to move this column.`
                     : undefined
                 }
+                title={
+                  canManageColumns ? 'Drag to reorder this column' : undefined
+                }
               >
                 {canManageColumns && (
                   <GripVertical
@@ -100,7 +103,18 @@ function KanbanCard({
                   />
                 )}
                 <span className={styles.name}>{column.name}</span>
-                <span>{issues.length}</span>
+                <span
+                  className={styles.count}
+                  title={
+                    issues.length === column.issues.length
+                      ? `${issues.length} issues`
+                      : `${issues.length} of ${column.issues.length} issues match the filters`
+                  }
+                >
+                  {issues.length === column.issues.length
+                    ? issues.length
+                    : `${issues.length}/${column.issues.length}`}
+                </span>
                 {column.isDoneColumn && (
                   <Tooltip
                     label="Completion column: issues here count as done"
@@ -142,13 +156,24 @@ function KanbanCard({
                       type={issue.type}
                       priority={issue.priority}
                       assigneeId={issue.assignee}
+                      dueDate={issue.dueDate}
+                      isCompleted={column.isDoneColumn}
                       members={members}
                       onClick={() => {
                         if (isMutating > 0) return;
-                        setSearchParams({ selectedIssue: issue._id });
+                        const next = new URLSearchParams(searchParams);
+                        next.set('selectedIssue', issue._id);
+                        setSearchParams(next);
                       }}
                     />
                   ))}
+                  {issues.length === 0 && !snapshot.isDraggingOver && (
+                    <p className={styles.empty}>
+                      {column.issues.length === 0
+                        ? 'No issues yet. Create one below or drag a card here.'
+                        : 'No issues in this column match the current filters.'}
+                    </p>
+                  )}
                   {provided.placeholder}
                   {!openCreateIssueForm && (
                     <CreateIssueBtn

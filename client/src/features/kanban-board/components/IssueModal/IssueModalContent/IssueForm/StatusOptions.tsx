@@ -23,6 +23,7 @@ function StatusOptions({ form, columns }: StatusOptionsProps) {
     <Select
       label="Status"
       withAsterisk
+      title="The board column this issue is in"
       data={data}
       {...form.getInputProps('status')}
     />

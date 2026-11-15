@@ -1,6 +1,7 @@
-import { SimpleGrid } from '@mantine/core';
+import { Button, SimpleGrid } from '@mantine/core';
 import React from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import { LayoutKanban } from 'tabler-icons-react';
 
 import { useGetProject } from 'api/projects/getProject';
 import Card from 'components/Card/Card';
@@ -34,7 +35,25 @@ export function ProjectDashboard() {
 
   return (
     <>
-      <MainHeading title="Dashboard" />
+      <MainHeading
+        title="Dashboard"
+        description={
+          project
+            ? `Charts, your assigned issues and recent activity for ${project.name}. Open the board to create and move issues.`
+            : 'Charts, assigned issues and recent activity for this project.'
+        }
+        actions={
+          project && (
+            <Button
+              component={Link}
+              to={`/projects/${project._id}`}
+              leftIcon={<LayoutKanban size={16} />}
+            >
+              Open board
+            </Button>
+          )
+        }
+      />
       <DashboardTabs />
       {isLoading && <PageSkeleton />}
       {isSuccess && (
@@ -55,7 +74,7 @@ export function ProjectDashboard() {
               <AssignedTable project={project} />
             </Card>
           </SimpleGrid>
-          <Card title="Project History">
+          <Card title="Recent Activity">
             <ProjectHistory projectId={projectId} />
           </Card>
         </>

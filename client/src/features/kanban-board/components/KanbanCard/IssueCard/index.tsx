@@ -11,6 +11,7 @@ import {
   StoryIcon,
   TaskIcon,
 } from 'assets/icons';
+import DueDateLabel from 'components/DueDateLabel';
 import { User } from 'types';
 import { capitalizeFirstLetter } from 'utils/capitalizeFirstLetter';
 import { getInitials } from 'utils/getInitials';
@@ -24,6 +25,9 @@ type IssueCardProps = {
   type: 'task' | 'story' | 'bug';
   priority: 'low' | 'medium' | 'high';
   assigneeId: string | undefined;
+  dueDate: string | undefined;
+  // True when the card is in the completion column
+  isCompleted: boolean;
   members: User<string>[];
   onClick?: () => void;
 };
@@ -47,6 +51,8 @@ function IssueCard({
   type,
   priority,
   assigneeId,
+  dueDate,
+  isCompleted,
   members,
   onClick,
 }: IssueCardProps) {
@@ -118,6 +124,15 @@ function IssueCard({
                     {priorityIcons[priority]}
                   </div>
                 </Tooltip>
+                {dueDate && (
+                  <div className={styles.due}>
+                    <DueDateLabel
+                      dueDate={dueDate}
+                      isCompleted={isCompleted}
+                      compact
+                    />
+                  </div>
+                )}
                 {assignee && (
                   <Tooltip
                     label={`${assignee.firstName} ${assignee.lastName}`}

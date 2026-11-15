@@ -49,3 +49,8 @@
   margin-left: 2px;
   align-self: flex-end;
 }
+
+.due {
+  margin-left: 6px;
+  align-self: flex-end;
+}

@@ -14,7 +14,10 @@ function DueDateInput({ form }: { form: UseFormReturnType<FormValues> }) {
   return (
     <DatePicker
       label="Due date"
-      placeholder="None"
+      placeholder="No due date"
+      clearable
+      allowFreeInput={false}
+      inputFormat="D MMM YYYY"
       icon={<Calendar size={16} />}
       {...form.getInputProps('dueDate')}
       dropdownType={isMobile ? 'modal' : 'popover'}

@@ -1,0 +1,90 @@
+.scroll {
+  overflow: auto;
+}
+
+.table {
+  min-width: 640px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table thead tr th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: #f8f9fa;
+  border-bottom-width: 2px;
+  color: #495057;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.table td {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.row {
+  cursor: pointer;
+}
+
+.title-header {
+  width: 40%;
+}
+
+.title {
+  max-width: 0;
+  min-width: 220px;
+}
+
+.icon {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.title-button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #343a40;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 2px;
+}
+
+.title-button:hover {
+  color: #5f3dc4;
+  text-decoration: underline;
+}
+
+.title-button:focus-visible {
+  outline: 2px solid #845ef7;
+  outline-offset: 2px;
+}
+
+.status {
+  max-width: 160px;
+}
+
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #495057;
+}
+
+.muted {
+  color: #495057;
+}
+
+.empty {
+  padding: 24px 12px;
+}

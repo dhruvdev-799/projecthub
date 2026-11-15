@@ -1,7 +1,11 @@
 import express from 'express';
 
 import issuesController from 'controllers/issues';
-import { updateIssueStatusSchema } from 'lib/zod';
+import {
+  createIssueSchema,
+  updateIssueSchema,
+  updateIssueStatusSchema,
+} from 'lib/zod';
 import { validate } from 'middleware/validate';
 
 const router = express.Router();
@@ -10,7 +14,7 @@ const router = express.Router();
 router.get('/', issuesController.getAllIssues);
 
 // POST /api/issues
-router.post('/', issuesController.createIssue);
+router.post('/', validate(createIssueSchema), issuesController.createIssue);
 
 // GET /api/issues/:issueId
 router.get('/:issueId', issuesController.getIssueById);
@@ -19,7 +23,11 @@ router.get('/:issueId', issuesController.getIssueById);
 router.delete('/:issueId', issuesController.deleteIssue);
 
 // PATCH /api/issues/:issueId
-router.patch('/:issueId', issuesController.updateIssue);
+router.patch(
+  '/:issueId',
+  validate(updateIssueSchema),
+  issuesController.updateIssue
+);
 
 // PATCH /api/issues/:issueId/status
 router.patch(

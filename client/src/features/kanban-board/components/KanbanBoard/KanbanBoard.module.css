@@ -1,3 +1,42 @@
+/* Wrapper that shows edge fades when the board scrolls sideways */
+.frame {
+  position: relative;
+}
+
+.frame::before,
+.frame::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 12px;
+  width: 28px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+  z-index: 2;
+}
+
+.frame::before {
+  left: 0;
+  background: linear-gradient(to right, #f8f9fa, rgba(248, 249, 250, 0));
+}
+
+.frame::after {
+  right: 0;
+  background: linear-gradient(to left, #f8f9fa, rgba(248, 249, 250, 0));
+}
+
+.fade-left::before,
+.fade-right::after {
+  opacity: 1;
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 /* Single horizontally scrolling row of columns (required for column dnd) */
 .board {
   display: flex;

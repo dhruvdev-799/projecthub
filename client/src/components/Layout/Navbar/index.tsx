@@ -49,6 +49,7 @@ function Navbar({ onClose, user }: NavbarProps) {
         <NavLink
           icon={<Home />}
           label="Dashboard"
+          description="Progress and your issues"
           component={Link}
           to="/dashboard"
           active={location.pathname.startsWith('/dashboard')}
@@ -60,7 +61,9 @@ function Navbar({ onClose, user }: NavbarProps) {
         <NavLink
           icon={<List />}
           label="Projects"
+          description="Open a project's board"
           childrenOffset={24}
+          defaultOpened
           className={styles.link}
         >
           <ScrollArea.Autosize maxHeight={270} scrollbarSize={10}>
@@ -96,8 +99,10 @@ function Navbar({ onClose, user }: NavbarProps) {
             {isSuccess && data.projects.length === 0 && (
               <Stack align="center" spacing={10} py={5}>
                 <FolderOff size={18} color="#5C5F66" />
-                <Text align="center" size={14} color="dark.3">
-                  No projects created
+                <Text align="center" size={14} color="dark.3" px={8}>
+                  {user.role === 'member'
+                    ? 'You have not been added to a project yet'
+                    : 'No projects yet. Create one in Project Management.'}
                 </Text>
               </Stack>
             )}
@@ -107,6 +112,7 @@ function Navbar({ onClose, user }: NavbarProps) {
           <NavLink
             icon={<FileSettings />}
             label="Project Management"
+            description="Create and edit projects"
             component={Link}
             to="/project-management"
             active={location.pathname === '/project-management'}
@@ -120,6 +126,7 @@ function Navbar({ onClose, user }: NavbarProps) {
           <NavLink
             icon={<Settings />}
             label="Admin Settings"
+            description="Members and roles"
             component={Link}
             to="/admin-settings"
             active={location.pathname === '/admin-settings'}

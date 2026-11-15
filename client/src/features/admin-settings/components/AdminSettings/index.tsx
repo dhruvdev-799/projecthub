@@ -28,7 +28,10 @@ export function AdminSettings() {
 
   return (
     <>
-      <MainHeading title="Admin Settings" />
+      <MainHeading
+        title="Admin Settings"
+        description="Manage your organization and change what each member is allowed to do. Admins manage everything, project managers manage projects and board columns, and members work on issues."
+      />
       <h2 className={styles.title}>Your Organization</h2>
       <OrgTable org={org} />
       <h2 className={styles.title}>Organization Members</h2>

@@ -8,7 +8,7 @@ function DescriptionInput({ form }: { form: UseFormReturnType<FormValues> }) {
   return (
     <Textarea
       label="Description"
-      placeholder="Add a description..."
+      placeholder="Add details, acceptance criteria or links (optional)"
       minRows={4}
       {...form.getInputProps('description')}
       mb={10}

@@ -1,0 +1,49 @@
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: #495057;
+}
+
+.compact {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: #f1f3f5;
+}
+
+.badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  padding: 0 5px;
+  border-radius: 4px;
+}
+
+.overdue {
+  color: #c92a2a;
+}
+
+.overdue.compact,
+.overdue .badge {
+  background-color: #ffe3e3;
+}
+
+.today,
+.soon {
+  color: #a35200;
+}
+
+.today.compact,
+.soon.compact,
+.today .badge {
+  background-color: #fff0d9;
+}
+
+.completed {
+  color: #868e96;
+}

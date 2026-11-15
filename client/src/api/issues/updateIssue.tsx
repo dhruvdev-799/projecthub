@@ -7,6 +7,7 @@ import { Check, ExclamationMark } from 'tabler-icons-react';
 
 import { customAxios } from 'lib/axios';
 import { Issue } from 'types';
+import { getApiErrorMessage } from 'utils/columns';
 import { refetchUserOnError } from 'utils/refetchUserOnError';
 import storage from 'utils/storage';
 
@@ -76,7 +77,7 @@ export const useUpdateIssue = (orgId: string | undefined) => {
     onError: (err) => {
       showNotification({
         title: 'Error',
-        message: 'Update failed. Please try again.',
+        message: getApiErrorMessage(err, 'Update failed. Please try again.'),
         color: 'red',
         icon: <ExclamationMark />,
       });
