@@ -13,3 +13,6 @@
 **/.env
 
 **/npm-debug.log*
+# uploaded attachments and local development email outbox
+server/uploads/
+server/.dev-mail/

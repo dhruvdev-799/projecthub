@@ -14,6 +14,14 @@ export interface IIssue {
   completedAt?: Date;
   createdAt?: Date;
   expireAt?: Date;
+  // Set for issues created by an import (e.g. from a Jira CSV export)
+  importSource?: {
+    system: 'jira';
+    key?: string;
+    keyLower?: string;
+    batchId: string;
+    importedAt: Date;
+  };
 }
 
 const issueSchema = new Schema<IIssue>(
@@ -73,10 +81,27 @@ const issueSchema = new Schema<IIssue>(
       type: Date,
       expires: 0,
     },
+    importSource: {
+      type: {
+        system: { type: String, enum: ['jira'], required: true },
+        key: { type: String, trim: true },
+        keyLower: { type: String, trim: true, lowercase: true },
+        batchId: { type: String, required: true },
+        importedAt: { type: Date, required: true },
+      },
+      required: false,
+      _id: false,
+    },
   },
   {
     timestamps: true,
   }
+);
+
+// Used to detect issues that were already imported into a project
+issueSchema.index(
+  { project: 1, 'importSource.keyLower': 1 },
+  { partialFilterExpression: { 'importSource.keyLower': { $exists: true } } }
 );
 
 const Issue = model<IIssue>('Issue', issueSchema);

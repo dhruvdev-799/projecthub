@@ -1,6 +1,9 @@
 import express from 'express';
+import multer from 'multer';
 
+import { uploadConfig } from 'config/uploads';
 import columnsController from 'controllers/columns';
+import importExportController from 'controllers/importExport';
 import projectHistoryController from 'controllers/projectHistory';
 import projectsController from 'controllers/projects';
 import {
@@ -13,6 +16,7 @@ import {
   validateObjectIdParams,
 } from 'middleware/authorize';
 import { validate } from 'middleware/validate';
+import { asyncHandler } from 'utils/httpError';
 
 const router = express.Router();
 
@@ -71,6 +75,24 @@ router.delete(
   validateObjectIdParams('projectId', 'columnId'),
   canManageColumns,
   columnsController.deleteColumn
+);
+
+// GET /api/projects/:projectId/export?format=csv|json
+router.get(
+  '/:projectId/export',
+  asyncHandler(importExportController.exportIssues)
+);
+
+const importUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: uploadConfig.maxImportBytes, files: 1, fields: 10 },
+});
+
+// POST /api/projects/:projectId/import/jira
+router.post(
+  '/:projectId/import/jira',
+  importUpload.single('file'),
+  asyncHandler(importExportController.importJira)
 );
 
 export default router;

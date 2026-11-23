@@ -1,8 +1,18 @@
 import { Button, Menu } from '@mantine/core';
 import { showNotification } from '@mantine/notifications';
 import React, { useState } from 'react';
-import { ChevronDown, Edit, Minus, Trash, Users } from 'tabler-icons-react';
+import { useNavigate } from 'react-router-dom';
+import {
+  ChevronDown,
+  Edit,
+  FileExport,
+  FileImport,
+  Minus,
+  Trash,
+  Users,
+} from 'tabler-icons-react';
 
+import { useIssueExport } from 'components/ExportImportMenu';
 import { Project } from 'types';
 
 import styles from './ActionsBtn.module.css';
@@ -17,6 +27,8 @@ type ActionsBtnProps = {
 function ActionsBtn({ project, orgId }: ActionsBtnProps) {
   const [editModalOpened, setEditModalOpened] = useState(false);
   const [deleteModalOpened, setDeleteModalOpened] = useState(false);
+  const navigate = useNavigate();
+  const { exporting, handleExport } = useIssueExport(project._id, project.name);
 
   return (
     <>
@@ -28,6 +40,7 @@ function ActionsBtn({ project, orgId }: ActionsBtnProps) {
             pl={10}
             pr={6}
             miw={95}
+            loading={exporting !== null}
           >
             Actions
           </Button>
@@ -53,6 +66,26 @@ function ActionsBtn({ project, orgId }: ActionsBtnProps) {
           >
             Manage Members
           </Menu.Item>
+          <Menu.Divider />
+          <Menu.Item
+            icon={<FileExport size={18} />}
+            onClick={() => handleExport('csv')}
+          >
+            Export issues (CSV)
+          </Menu.Item>
+          <Menu.Item
+            icon={<FileExport size={18} />}
+            onClick={() => handleExport('json')}
+          >
+            Export issues (JSON)
+          </Menu.Item>
+          <Menu.Item
+            icon={<FileImport size={18} />}
+            onClick={() => navigate(`/projects/${project._id}/import`)}
+          >
+            Import from Jira CSV
+          </Menu.Item>
+          <Menu.Divider />
           <Menu.Item
             icon={<Trash size={18} />}
             color="red.8"

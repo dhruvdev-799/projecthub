@@ -89,3 +89,19 @@ export const useAuth = () => {
     isLoggingInAsGuest: loginAsGuestMutation.isLoading,
   };
 };
+
+export const requestPasswordReset = async (email: string) => {
+  const { data } = await customAxios.post<{ message: string }>(
+    '/users/password-reset/request',
+    { email }
+  );
+  return data;
+};
+
+export const confirmPasswordReset = async (token: string, password: string) => {
+  const { data } = await customAxios.post<{ message: string }>(
+    '/users/password-reset/confirm',
+    { token, password }
+  );
+  return data;
+};

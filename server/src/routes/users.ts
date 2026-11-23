@@ -1,14 +1,18 @@
 import express from 'express';
 
+import authController from 'controllers/auth';
 import usersController from 'controllers/users';
 import {
   loginSchema,
+  passwordResetConfirmSchema,
+  passwordResetRequestSchema,
   registerSchema,
   updateUserOrgSchema,
   updateUserProfileSchema,
 } from 'lib/zod';
 import { validate } from 'middleware/validate';
 import { verifyToken } from 'middleware/verifyToken';
+import { asyncHandler } from 'utils/httpError';
 
 const router = express.Router();
 
@@ -20,7 +24,25 @@ router.post(
 );
 
 // POST /api/users/login
-router.post('/login', validate(loginSchema), usersController.loginUser);
+router.post(
+  '/login',
+  validate(loginSchema),
+  asyncHandler(authController.loginUser)
+);
+
+// POST /api/users/password-reset/request
+router.post(
+  '/password-reset/request',
+  validate(passwordResetRequestSchema),
+  asyncHandler(authController.requestPasswordReset)
+);
+
+// POST /api/users/password-reset/confirm
+router.post(
+  '/password-reset/confirm',
+  validate(passwordResetConfirmSchema),
+  asyncHandler(authController.confirmPasswordReset)
+);
 
 // GET /api/users/:userId
 router.get('/:userId', verifyToken(), usersController.getUserById);

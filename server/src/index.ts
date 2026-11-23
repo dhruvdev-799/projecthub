@@ -1,57 +1,27 @@
-import compression from 'compression';
-import cors from 'cors';
-import express from 'express';
-import helmet from 'helmet';
 import 'module-alias/register';
-import passport from 'passport';
 
+import { createApp } from 'app';
 import connectDB from 'config/database';
 import env from 'config/env';
-import { jwtStrategy } from 'lib/passport';
-import { errorHandler } from 'middleware/errorHandler';
-import { verifyToken } from 'middleware/verifyToken';
-import issueRoutes from 'routes/issues';
-import organizationRoutes from 'routes/organizations';
-import projectRoutes from 'routes/projects';
-import userRoutes from 'routes/users';
+import { sweepOrphanedFiles } from 'utils/issueCleanup';
 
 const initializeServer = async () => {
-  passport.use(jwtStrategy);
-
-  const app = express();
+  const app = createApp();
 
   await connectDB();
-
-  app.use(express.json());
-  app.use(
-    cors({
-      origin: env.cors.origin,
-      optionsSuccessStatus: 200,
-    })
-  );
-  app.use(helmet());
-  app.use(compression());
-
-  app.use('/api/users', userRoutes);
-  app.use(
-    '/api/org/:orgId/projects',
-    verifyToken(),
-    (req, res, next) => {
-      req.orgId = req.params.orgId;
-      next();
-    },
-    projectRoutes
-  );
-  app.use('/api/projects', verifyToken(), projectRoutes);
-  app.use('/api/issues', verifyToken(), issueRoutes);
-  app.use('/api/organizations', verifyToken(), organizationRoutes);
-
-  app.use(errorHandler);
 
   const { port } = env;
   app.listen(port, () => {
     console.log(`Listening on port ${port}`);
   });
+
+  // Periodically remove attachment files whose records have expired
+  const sweep = () =>
+    sweepOrphanedFiles().catch((err) =>
+      console.log('Attachment cleanup failed', err)
+    );
+  setTimeout(sweep, 60 * 1000).unref();
+  setInterval(sweep, 6 * 60 * 60 * 1000).unref();
 };
 
 initializeServer().catch(console.log);

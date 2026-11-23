@@ -109,3 +109,23 @@ export const updateIssueSchema = z.object({
   updatedFields: z.array(z.string()),
   userId: objectId,
 });
+
+export const commentSchema = z.object({
+  body: z
+    .string({ required_error: 'Comment cannot be empty' })
+    .trim()
+    .min(1, 'Comment cannot be empty')
+    .max(5000, 'Comment must be 5000 characters or fewer'),
+});
+
+export const passwordResetRequestSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').max(320),
+});
+
+export const passwordResetConfirmSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/, 'This reset link is invalid'),
+  password: z
+    .string()
+    .min(8, 'Password must contain at least 8 characters')
+    .max(128, 'Password must be 128 characters or fewer'),
+});

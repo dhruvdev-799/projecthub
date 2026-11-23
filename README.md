@@ -73,3 +73,30 @@
       npm install
       npm run dev
     ```
+
+## Feature extensions
+
+This fork adds the following on top of the original app:
+
+- **Board:** custom columns (create, rename, safe delete), drag-and-drop column reordering, board and list views, due dates on cards.
+- **Sortable tables:** issue tables sort by title, status (board order), priority, due date, created date and assignee; project and member tables are sortable and searchable.
+- **Issue comments:** threaded comments in the issue details, with edit/delete permissions.
+- **Notifications:** bell with unread count, dropdown and a full history page for assignments, status changes and comments.
+- **Attachments:** upload, download and remove files on an issue (allowlisted types, size limit, server-side validation). Files are stored through a storage-provider abstraction (local disk by default; a cloud object store can be added as another provider).
+- **Export / Jira import:** export a project's issues as CSV or JSON; import a Jira CSV export with field and status mapping, preview and validation.
+- **Login hardening and password reset:** login rate limiting and a secure email-based password reset. Locally, emails are written to `server/.dev-mail/` (open the `.html` file to follow the link).
+
+See `server/.env.example` for all server settings. New optional client setting: `REACT_APP_MAX_UPLOAD_SIZE_MB` (should match the server's `MAX_UPLOAD_SIZE_MB`).
+
+## Tests and CI
+
+Tests never use your real database: the API integration and end-to-end tests start a temporary local `mongod` (MongoDB must be installed locally) or use `TEST_MONGO_URI` / `E2E_MONGO_URI`, which must point at a local database whose name contains `test`.
+
+```bash
+cd client && npm test                           # React component and unit tests
+cd server && npm run test:unit                  # server unit tests
+cd server && npm run test:integration           # API integration tests (temporary MongoDB)
+cd server && npm run build && cd ../e2e && npm install && npx playwright install chromium && npm test   # end-to-end tests
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs linting, type checks, all tests (with a MongoDB service container) and production builds on every push and pull request.

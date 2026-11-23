@@ -12,6 +12,11 @@ export interface IUser {
   isDemo?: boolean;
   expireAt?: Date;
   createdAt?: Date;
+  // Password reset: only a SHA-256 hash of the emailed token is stored
+  passwordResetTokenHash?: string;
+  passwordResetExpires?: Date;
+  // Sessions (JWTs) issued before this time are rejected
+  passwordChangedAt?: Date;
 }
 
 const userSchema = new Schema<IUser>(
@@ -63,6 +68,16 @@ const userSchema = new Schema<IUser>(
     expireAt: {
       type: Date,
       expires: 0,
+    },
+    passwordResetTokenHash: {
+      type: String,
+      index: { sparse: true },
+    },
+    passwordResetExpires: {
+      type: Date,
+    },
+    passwordChangedAt: {
+      type: Date,
     },
   },
   {

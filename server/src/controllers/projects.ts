@@ -7,8 +7,11 @@ import ProjectHistory from 'models/projectHistory';
 import Project from 'models/projects';
 import User from 'models/users';
 import { PopulatedProject } from 'types/mongoose';
+import { getProjectForManager, getRequestUser } from 'utils/access';
 import { buildColumns, ensureColumns, isValidObjectId } from 'utils/columns';
 import { getIssuesLast7Days } from 'utils/getIssuesLast7Days';
+import { HttpError } from 'utils/httpError';
+import { removeIssueRelatedData } from 'utils/issueCleanup';
 
 const getProjectsByOrgId = async (req: Request, res: Response) => {
   const { orgId } = req;
@@ -54,6 +57,9 @@ const getProjectsByOrgId = async (req: Request, res: Response) => {
       completedIssuesLast7Days: issuesLast7Days.completedIssuesLast7Days,
     });
   } catch (err) {
+    if (err instanceof HttpError) {
+      return res.status(err.status).json({ message: err.message });
+    }
     return res.status(400).json(err);
   }
 };
@@ -113,6 +119,9 @@ const createProject = async (
 
     return res.json(populatedProject);
   } catch (err) {
+    if (err instanceof HttpError) {
+      return res.status(err.status).json({ message: err.message });
+    }
     return res.status(400).json(err);
   }
 };
@@ -143,6 +152,9 @@ const getProjectById = async (req: Request, res: Response) => {
     }
     return res.json(project);
   } catch (err) {
+    if (err instanceof HttpError) {
+      return res.status(err.status).json({ message: err.message });
+    }
     return res.status(400).json(err);
   }
 };
@@ -161,6 +173,7 @@ const updateProject = async (
   const { name, description, category } = req.body;
 
   try {
+    await getProjectForManager(projectId, getRequestUser(req));
     await ensureColumns([projectId]);
 
     const updatedProject = await Project.findOneAndUpdate(
@@ -180,6 +193,9 @@ const updateProject = async (
 
     return res.json(updatedProject);
   } catch (err) {
+    if (err instanceof HttpError) {
+      return res.status(err.status).json({ message: err.message });
+    }
     return res.status(400).json(err);
   }
 };
@@ -193,10 +209,17 @@ const deleteProject = async (req: Request, res: Response) => {
   }
 
   try {
+    await getProjectForManager(projectId, getRequestUser(req));
+
     const project = await Project.findByIdAndDelete(projectId);
     if (!project) {
       return res.status(404).json({ message: 'Project not found' });
     }
+
+    const issueIds = (
+      await Issue.find({ project: projectId }).select('_id').lean()
+    ).map((issue) => issue._id);
+    await removeIssueRelatedData(issueIds);
 
     const p1 = Issue.deleteMany({ project: projectId });
     const p2 = Organization.updateOne(
@@ -208,6 +231,9 @@ const deleteProject = async (req: Request, res: Response) => {
 
     return res.json(project);
   } catch (err) {
+    if (err instanceof HttpError) {
+      return res.status(err.status).json({ message: err.message });
+    }
     return res.status(400).json(err);
   }
 };

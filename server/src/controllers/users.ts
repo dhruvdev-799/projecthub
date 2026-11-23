@@ -10,6 +10,10 @@ import User from 'models/users';
 import { generateDemoData } from 'utils/generateDemoData';
 import { signToken } from 'utils/signToken';
 
+// Never returned to clients
+const PRIVATE_USER_FIELDS =
+  '-password -passwordResetTokenHash -passwordResetExpires';
+
 type RegisterUserReqBody = {
   firstName: string;
   lastName: string;
@@ -22,7 +26,8 @@ const registerUser = async (
   res: Response
 ) => {
   try {
-    const { firstName, lastName, email, password } = req.body;
+    const { firstName, lastName, password } = req.body;
+    const email = req.body.email.trim().toLowerCase();
 
     const emailExists = await User.findOne({ email });
     if (emailExists) {
@@ -43,7 +48,7 @@ const registerUser = async (
 
     const token = signToken({ _id: savedUser._id.toString() });
     const userWithoutPassword = await User.findOne({ email })
-      .select('-password')
+      .select(PRIVATE_USER_FIELDS)
       .populate('org');
 
     return res.json({ token, user: userWithoutPassword });
@@ -52,45 +57,12 @@ const registerUser = async (
   }
 };
 
-type LoginUserReqBody = {
-  email: string;
-  password: string;
-};
-
-const loginUser = async (
-  req: Request<ParamsDictionary, any, LoginUserReqBody>,
-  res: Response
-) => {
-  try {
-    const { email, password } = req.body;
-
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(401).json({ message: 'Incorrect email or password' });
-    }
-
-    const isValidPassword = await bcrypt.compare(password, user.password);
-    if (!isValidPassword) {
-      return res.status(401).json({ message: 'Incorrect email or password' });
-    }
-
-    const token = signToken({ _id: user._id.toString() });
-    const userWithoutPassword = await User.findOne({ email })
-      .select('-password')
-      .populate('org');
-
-    return res.json({ token, user: userWithoutPassword });
-  } catch (err) {
-    return res.status(500).json({ message: 'Server error' });
-  }
-};
-
 const getUserById = async (req: Request, res: Response) => {
   try {
     const user = await User.findOne({
       _id: req.params.userId,
     })
-      .select('-password')
+      .select(PRIVATE_USER_FIELDS)
       .populate('org');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -115,7 +87,9 @@ const updateUserOrg = async (
   const { org, position, role } = req.body;
 
   try {
-    const user = await User.findOne({ _id: userId }).select('-password');
+    const user = await User.findOne({ _id: userId }).select(
+      PRIVATE_USER_FIELDS
+    );
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -153,7 +127,7 @@ const updateUserProfile = async (
     const user = await User.findOneAndUpdate({ _id: userId }, req.body, {
       new: true,
     })
-      .select('-password')
+      .select(PRIVATE_USER_FIELDS)
       .populate('org');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -180,7 +154,7 @@ const updateUserRole = async (
       new: true,
       runValidators: true,
     })
-      .select('-password')
+      .select(PRIVATE_USER_FIELDS)
       .populate('org');
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -206,7 +180,7 @@ const createDemoAccount = async (req: Request, res: Response) => {
     await Promise.all([p1, p2, p3, p4, p5]);
 
     const userWithoutPassword = await User.findOne({ _id: users[0]._id })
-      .select('-password')
+      .select(PRIVATE_USER_FIELDS)
       .populate('org');
     if (!userWithoutPassword) {
       return res
@@ -224,7 +198,6 @@ const createDemoAccount = async (req: Request, res: Response) => {
 
 export default {
   registerUser,
-  loginUser,
   getUserById,
   updateUserOrg,
   updateUserProfile,

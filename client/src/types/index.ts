@@ -75,3 +75,51 @@ export type Organization = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type CommentAuthor = Pick<
+  User<string>,
+  '_id' | 'firstName' | 'lastName'
+>;
+
+export type IssueComment = {
+  _id: string;
+  issue: string;
+  body: string;
+  // null if the author's account no longer exists
+  author: CommentAuthor | null;
+  editedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  canEdit: boolean;
+  canDelete: boolean;
+};
+
+export type NotificationType =
+  | 'issue_assigned'
+  | 'issue_commented'
+  | 'issue_status_changed';
+
+export type AppNotification = {
+  _id: string;
+  type: NotificationType;
+  actor: CommentAuthor | null;
+  issue: string;
+  project: string;
+  issueTitle: string;
+  message: string;
+  read: boolean;
+  readAt?: string;
+  createdAt: string;
+};
+
+export type IssueAttachment = {
+  _id: string;
+  issue: string;
+  fileName: string;
+  mimeType: string;
+  extension: string;
+  size: number;
+  createdAt: string;
+  uploader: CommentAuthor | null;
+  canDelete: boolean;
+};

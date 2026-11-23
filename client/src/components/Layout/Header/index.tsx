@@ -12,6 +12,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Box, Search } from 'tabler-icons-react';
 
+import NotificationBell from 'components/Notifications/NotificationBell';
+
 import styles from './Header.module.css';
 
 type HeaderProps = {
@@ -54,30 +56,33 @@ function Header({ opened, onToggleNavbar, onClose }: HeaderProps) {
         </MediaQuery>
       </Grid.Col>
       <Grid.Col span={2} sm="content" p={0} pr={8} order={3}>
-        <MediaQuery smallerThan={768} styles={{ display: 'none' }}>
-          <Button
-            variant="outline"
-            radius={6}
-            fw={400}
-            leftIcon={<Search size={16} color="#373A40" />}
-            rightIcon={<Kbd>Ctrl + K</Kbd>}
-            styles={(theme) => ({
-              root: {
-                borderColor: theme.colors.gray[4],
-                color: '#767676',
-                '&:active': {
-                  transform: 'none',
+        <div className={styles.actions}>
+          <MediaQuery smallerThan={768} styles={{ display: 'none' }}>
+            <Button
+              variant="outline"
+              radius={6}
+              fw={400}
+              leftIcon={<Search size={16} color="#373A40" />}
+              rightIcon={<Kbd>Ctrl + K</Kbd>}
+              styles={(theme) => ({
+                root: {
+                  borderColor: theme.colors.gray[4],
+                  color: '#767676',
+                  '&:active': {
+                    transform: 'none',
+                  },
                 },
-              },
-              label: {
-                marginRight: 50,
-              },
-            })}
-            onClick={() => openSpotlight()}
-          >
-            Search issues
-          </Button>
-        </MediaQuery>
+                label: {
+                  marginRight: 50,
+                },
+              })}
+              onClick={() => openSpotlight()}
+            >
+              Search issues
+            </Button>
+          </MediaQuery>
+          <NotificationBell />
+        </div>
       </Grid.Col>
     </Grid>
   );

@@ -1,0 +1,93 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dropzone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 2px dashed #ced4da;
+  border-radius: 8px;
+  color: #495057;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.dragging {
+  border-color: #845ef7;
+  background-color: #f3f0ff;
+}
+
+.dropText {
+  flex: 1;
+  min-width: 180px;
+}
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid #e9ecef;
+  border-radius: 6px;
+}
+
+.icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #7048e8;
+}
+
+.details {
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  display: block;
+  max-width: 100%;
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #343a40;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name:hover {
+  color: #5f3dc4;
+  text-decoration: underline;
+}
+
+.name:focus-visible {
+  outline: 2px solid #845ef7;
+  outline-offset: 2px;
+}
+
+.upload {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: #f8f9fa;
+}
+
+.uploadName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

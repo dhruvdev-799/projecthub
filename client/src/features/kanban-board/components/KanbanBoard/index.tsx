@@ -14,6 +14,7 @@ import {
 import { useReorderColumns } from 'api/columns/reorderColumns';
 import { useUpdateIssueStatus } from 'api/issues/updateIssueStatus';
 import { useGetProject } from 'api/projects/getProject';
+import ExportImportMenu from 'components/ExportImportMenu';
 import MainHeading from 'components/MainHeading';
 import NotFound from 'components/NotFound';
 import { useHorizontalOverflow } from 'hooks/useHorizontalOverflow';
@@ -266,6 +267,11 @@ export function KanbanBoard() {
                   ),
                 },
               ]}
+            />
+            <ExportImportMenu
+              projectId={project._id}
+              projectName={project.name}
+              canImport={canManageColumns}
             />
             <Button
               component={Link}

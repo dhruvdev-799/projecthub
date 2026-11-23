@@ -44,7 +44,7 @@ export function LoginForm() {
     },
     validate: zodResolver(loginSchema),
   });
-  const [showFormError, setShowFormError] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleSubmit = (values: LoginFormValues) => {
     login(values, {
@@ -55,7 +55,15 @@ export function LoginForm() {
       onError: (err) => {
         if (axios.isAxiosError(err)) {
           if (err.response?.status === 401) {
-            setShowFormError(true);
+            setFormError('Incorrect email or password');
+            return;
+          }
+          if (err.response?.status === 429) {
+            const data = err.response.data as { message?: string } | undefined;
+            setFormError(
+              data?.message ??
+                'Too many sign-in attempts. Please wait a few minutes and try again.'
+            );
             return;
           }
         }
@@ -88,7 +96,7 @@ export function LoginForm() {
   return (
     <AuthLayout title="Sign In">
       <form onSubmit={form.onSubmit(handleSubmit)}>
-        {showFormError && (
+        {formError && (
           <Alert
             color="red"
             icon={<AlertCircle color="#E03131" />}
@@ -100,12 +108,14 @@ export function LoginForm() {
             }}
           >
             <Group noWrap>
-              <Text color="red.9">Incorrect email or password</Text>
+              <Text color="red.9" role="alert">
+                {formError}
+              </Text>
               <CloseButton
                 color="red.9"
                 ml="auto"
                 aria-label="Close alert"
-                onClick={() => setShowFormError(false)}
+                onClick={() => setFormError(null)}
               />
             </Group>
           </Alert>
@@ -113,9 +123,14 @@ export function LoginForm() {
         <TextInput label="Email" mb={20} {...form.getInputProps('email')} />
         <PasswordInput
           label="Password"
-          mb={30}
+          mb={6}
           {...form.getInputProps('password')}
         />
+        <Group position="right" mb={24}>
+          <Anchor component={Link} to="/forgot-password" size="sm">
+            Forgot password?
+          </Anchor>
+        </Group>
         <Button
           type="button"
           size="md"
