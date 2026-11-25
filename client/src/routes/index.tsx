@@ -4,6 +4,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import NotFound from 'components/NotFound';
 import { AdminSettings } from 'features/admin-settings';
 import {
+  AcceptInvitationForm,
   ForgotPasswordForm,
   LoginForm,
   RegisterForm,
@@ -25,6 +26,7 @@ function AppRoutes() {
       <Route path="/login" element={<LoginForm />} />
       <Route path="/forgot-password" element={<ForgotPasswordForm />} />
       <Route path="/reset-password" element={<ResetPasswordForm />} />
+      <Route path="/invite" element={<AcceptInvitationForm />} />
       <Route path="/welcome" element={<Welcome />} />
       <Route element={<RequireAuth />}>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />

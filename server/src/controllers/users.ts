@@ -1,13 +1,18 @@
 import bcrypt from 'bcryptjs';
 import { Request, Response } from 'express';
 import { ParamsDictionary } from 'express-serve-static-core';
+import { Types } from 'mongoose';
 
 import Issue from 'models/issues';
 import Organization from 'models/organizations';
 import ProjectHistory from 'models/projectHistory';
 import Project from 'models/projects';
 import User from 'models/users';
+import { getRequestUser } from 'utils/access';
+import { isValidObjectId } from 'utils/columns';
 import { generateDemoData } from 'utils/generateDemoData';
+import { HttpError } from 'utils/httpError';
+import { updateOrgMember, UserRole } from 'utils/orgMembers';
 import { signToken } from 'utils/signToken';
 
 // Never returned to clients
@@ -59,12 +64,22 @@ const registerUser = async (
 
 const getUserById = async (req: Request, res: Response) => {
   try {
+    const requester = getRequestUser(req);
+    const isSelf = requester._id.equals(req.params.userId);
+    if (!isSelf && !isValidObjectId(req.params.userId)) {
+      return res.status(404).json({ message: 'User not found' });
+    }
     const user = await User.findOne({
       _id: req.params.userId,
     })
       .select(PRIVATE_USER_FIELDS)
       .populate('org');
-    if (!user) {
+    // Users can see themselves and people in their own organisation only
+    const sameOrg =
+      user?.org &&
+      requester.org &&
+      (user.org as unknown as { _id: Types.ObjectId })._id.equals(requester.org);
+    if (!user || (!isSelf && !sameOrg)) {
       return res.status(404).json({ message: 'User not found' });
     }
     return res.json(user);
@@ -87,11 +102,22 @@ const updateUserOrg = async (
   const { org, position, role } = req.body;
 
   try {
+    // Only the signed-in user can create their own organisation (onboarding)
+    if (!getRequestUser(req)._id.equals(userId)) {
+      return res
+        .status(403)
+        .json({ message: 'You can only set up your own account' });
+    }
     const user = await User.findOne({ _id: userId }).select(
       PRIVATE_USER_FIELDS
     );
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
+    }
+    if (user.org) {
+      return res
+        .status(409)
+        .json({ message: 'You already belong to an organization' });
     }
 
     const newOrg = new Organization({
@@ -122,11 +148,24 @@ const updateUserProfile = async (
   res: Response
 ) => {
   const { userId } = req.params;
+  const { firstName, lastName, position } = req.body;
 
   try {
-    const user = await User.findOneAndUpdate({ _id: userId }, req.body, {
-      new: true,
-    })
+    if (!getRequestUser(req)._id.equals(userId)) {
+      return res
+        .status(403)
+        .json({ message: 'You can only edit your own profile' });
+    }
+    // Only these fields can be changed here (never email, role or password)
+    const user = await User.findOneAndUpdate(
+      { _id: userId },
+      {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        position: position.trim(),
+      },
+      { new: true, runValidators: true }
+    )
       .select(PRIVATE_USER_FIELDS)
       .populate('org');
     if (!user) {
@@ -143,25 +182,23 @@ type UpdateUserRoleReqBody = {
   role: string;
 };
 
+// PATCH /api/users/:userId/role (admins only, within their organisation)
 const updateUserRole = async (
   req: Request<ParamsDictionary, any, UpdateUserRoleReqBody>,
   res: Response
 ) => {
-  const { userId } = req.params;
-
   try {
-    const user = await User.findOneAndUpdate({ _id: userId }, req.body, {
-      new: true,
-      runValidators: true,
-    })
-      .select(PRIVATE_USER_FIELDS)
-      .populate('org');
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
+    const user = await updateOrgMember({
+      requester: getRequestUser(req),
+      orgId: getRequestUser(req).org?.toString() ?? '',
+      userId: req.params.userId,
+      changes: { role: req.body.role as UserRole },
+    });
     return res.json(user);
   } catch (err) {
+    if (err instanceof HttpError) {
+      return res.status(err.status).json({ message: err.message });
+    }
     return res.status(400).json(err);
   }
 };

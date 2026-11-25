@@ -12,6 +12,7 @@ import { buildColumns, ensureColumns, isValidObjectId } from 'utils/columns';
 import { getIssuesLast7Days } from 'utils/getIssuesLast7Days';
 import { HttpError } from 'utils/httpError';
 import { removeIssueRelatedData } from 'utils/issueCleanup';
+import { PUBLIC_USER_FIELDS, setProjectMembers } from 'utils/orgMembers';
 
 const getProjectsByOrgId = async (req: Request, res: Response) => {
   const { orgId } = req;
@@ -38,7 +39,7 @@ const getProjectsByOrgId = async (req: Request, res: Response) => {
     }>({
       path: 'projects',
       populate: [
-        { path: 'members', select: '-password' },
+        { path: 'members', select: PUBLIC_USER_FIELDS },
         { path: 'columns.issues' },
       ],
     });
@@ -105,7 +106,7 @@ const createProject = async (
 
     const populatedProject = await savedProject.populate({
       path: 'members',
-      select: '-password',
+      select: PUBLIC_USER_FIELDS,
     });
 
     await Organization.findOneAndUpdate(
@@ -144,7 +145,7 @@ const getProjectById = async (req: Request, res: Response) => {
     })
       .populate({
         path: 'members',
-        select: '-password',
+        select: PUBLIC_USER_FIELDS,
       })
       .populate('columns.issues');
     if (!project) {
@@ -183,7 +184,7 @@ const updateProject = async (
     )
       .populate({
         path: 'members',
-        select: '-password',
+        select: PUBLIC_USER_FIELDS,
       })
       .populate('columns.issues');
 
@@ -238,7 +239,21 @@ const deleteProject = async (req: Request, res: Response) => {
   }
 };
 
+// PUT /api/projects/:projectId/members
+const updateProjectMembers = async (
+  req: Request<{ projectId: string }, unknown, { members: string[] }>,
+  res: Response
+) => {
+  const result = await setProjectMembers({
+    requester: getRequestUser(req),
+    projectId: req.params.projectId,
+    memberIds: req.body.members,
+  });
+  return res.json(result);
+};
+
 export default {
+  updateProjectMembers,
   getProjectsByOrgId,
   createProject,
   getProjectById,

@@ -129,3 +129,52 @@ export const passwordResetConfirmSchema = z.object({
     .min(8, 'Password must contain at least 8 characters')
     .max(128, 'Password must be 128 characters or fewer'),
 });
+
+const userRole = z.enum(['admin', 'project manager', 'member'], {
+  errorMap: () => ({
+    message: 'Role must be admin, project manager or member',
+  }),
+});
+
+export const updateUserRoleSchema = z.object({ role: userRole });
+
+export const addMemberSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address').max(320),
+  role: userRole,
+  position: z.string().trim().min(1, 'Enter a position').max(100),
+});
+
+export const updateMemberSchema = z
+  .object({
+    role: userRole.optional(),
+    position: z.string().trim().min(1, 'Enter a position').max(100)
+.optional(),
+  })
+  .refine((data) => data.role !== undefined || data.position !== undefined, {
+    message: 'Nothing to update',
+  });
+
+export const projectMembersSchema = z.object({
+  members: z
+    .array(z.string().regex(/^[a-f\d]{24}$/i, 'Invalid member ID'))
+    .min(1, 'A project needs at least one member'),
+});
+
+export const inviteMemberSchema = z.object({
+  firstName: z.string().trim().min(1, 'Enter a first name').max(100),
+  lastName: z.string().trim().min(1, 'Enter a last name').max(100),
+  email: z.string().trim().email('Enter a valid email address').max(320),
+  role: userRole,
+  position: z.string().trim().max(100).optional(),
+  projectIds: z
+    .array(z.string().regex(/^[a-f\d]{24}$/i, 'Invalid project'))
+    .max(50)
+    .optional(),
+});
+
+export const acceptInvitationSchema = z.object({
+  password: z
+    .string()
+    .min(8, 'Password must contain at least 8 characters')
+    .max(128, 'Password must be 128 characters or fewer'),
+});

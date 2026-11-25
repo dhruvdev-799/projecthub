@@ -1,12 +1,11 @@
 import { Button, Menu } from '@mantine/core';
-import { showNotification } from '@mantine/notifications';
 import React, { useState } from 'react';
-import { ChevronDown, Edit, Minus, Trash } from 'tabler-icons-react';
+import { ChevronDown, Edit, Trash } from 'tabler-icons-react';
 
 import { User } from 'types';
 
-import styles from './ActionsBtn.module.css';
 import EditRoleModal from './EditRoleModal';
+import RemoveMemberModal from './RemoveMemberModal';
 
 type ActionsBtnProps = {
   member: User<string>;
@@ -14,7 +13,8 @@ type ActionsBtnProps = {
 };
 
 function ActionsBtn({ member, orgId }: ActionsBtnProps) {
-  const [opened, setOpened] = useState(false);
+  const [editOpened, setEditOpened] = useState(false);
+  const [removeOpened, setRemoveOpened] = useState(false);
 
   return (
     <>
@@ -26,34 +26,36 @@ function ActionsBtn({ member, orgId }: ActionsBtnProps) {
             pl={10}
             pr={6}
             miw={95}
+            aria-label={`Actions for ${member.firstName} ${member.lastName}`}
           >
             Actions
           </Button>
         </Menu.Target>
         <Menu.Dropdown fw={400}>
-          <Menu.Item icon={<Edit size={18} />} onClick={() => setOpened(true)}>
-            Edit Role
+          <Menu.Item
+            icon={<Edit size={18} />}
+            onClick={() => setEditOpened(true)}
+          >
+            Edit role and position
           </Menu.Item>
           <Menu.Item
             icon={<Trash size={18} />}
             color="red.8"
-            className={styles['not-implemented']}
-            onClick={() =>
-              showNotification({
-                title: 'Unavailable',
-                message: 'This feature is not available in demo.',
-                icon: <Minus />,
-                color: 'red',
-              })
-            }
+            onClick={() => setRemoveOpened(true)}
           >
-            Remove Member
+            Remove member
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
       <EditRoleModal
-        opened={opened}
-        onClose={() => setOpened(false)}
+        opened={editOpened}
+        onClose={() => setEditOpened(false)}
+        member={member}
+        orgId={orgId}
+      />
+      <RemoveMemberModal
+        opened={removeOpened}
+        onClose={() => setRemoveOpened(false)}
         member={member}
         orgId={orgId}
       />

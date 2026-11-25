@@ -1,11 +1,21 @@
-import { Accordion, Button, Group, List, Select, Text } from '@mantine/core';
+import {
+  Accordion,
+  Alert,
+  Button,
+  Group,
+  List,
+  Select,
+  Text,
+  TextInput,
+} from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { showNotification } from '@mantine/notifications';
-import React from 'react';
-import { ExclamationMark } from 'tabler-icons-react';
+import React, { useState } from 'react';
+import { AlertCircle, Check } from 'tabler-icons-react';
 
-import { useUpdateUserRole } from 'api/users/updateUserRole';
+import { useUpdateMember } from 'api/organizations/members';
 import { User } from 'types';
+import { getApiErrorMessage } from 'utils/columns';
 
 type EditRoleFormProps = {
   onClose: () => void;
@@ -17,30 +27,40 @@ function EditRoleForm({ onClose, member, orgId }: EditRoleFormProps) {
   const form = useForm({
     initialValues: {
       role: member.role,
+      position: member.position ?? '',
+    },
+    validate: {
+      position: (value) => (value.trim() ? null : 'Enter a position'),
     },
   });
+  const [error, setError] = useState<string | null>(null);
 
-  const updateUserRoleMutation = useUpdateUserRole(orgId);
+  const updateUserRoleMutation = useUpdateMember(orgId);
 
   type FormValues = typeof form.values;
 
   const handleSubmit = (values: FormValues) => {
+    setError(null);
     updateUserRoleMutation.mutate(
       {
         userId: member._id,
-        userData: values,
+        changes: { role: values.role, position: values.position.trim() },
       },
       {
         onSuccess: () => {
+          showNotification({
+            title: 'Member updated',
+            message: `${member.firstName} ${member.lastName} was updated.`,
+            color: 'teal',
+            icon: <Check />,
+          });
           onClose();
         },
-        onError: () => {
-          showNotification({
-            title: 'Error',
-            message: 'Failed to update role. Please try again.',
-            color: 'red',
-            icon: <ExclamationMark />,
-          });
+        onError: (err) => {
+          // e.g. the last admin cannot be demoted
+          setError(
+            getApiErrorMessage(err, 'Failed to update. Please try again.')
+          );
         },
       }
     );
@@ -94,6 +114,11 @@ function EditRoleForm({ onClose, member, orgId }: EditRoleFormProps) {
         </Accordion.Item>
       </Accordion>
       <form onSubmit={form.onSubmit(handleSubmit)}>
+        {error && (
+          <Alert color="red" icon={<AlertCircle size={18} />} mt={20}>
+            {error}
+          </Alert>
+        )}
         <Select
           label="Role"
           data={[
@@ -105,6 +130,12 @@ function EditRoleForm({ onClose, member, orgId }: EditRoleFormProps) {
           size="md"
           {...form.getInputProps('role')}
         />
+        <TextInput
+          label="Position"
+          mt="md"
+          size="md"
+          {...form.getInputProps('position')}
+        />
         <Group position="right" spacing={20} mt={30}>
           <Button variant="outline" onClick={onClose}>
             Cancel
@@ -112,10 +143,7 @@ function EditRoleForm({ onClose, member, orgId }: EditRoleFormProps) {
           <Button
             type="submit"
             disabled={!form.isDirty()}
-            loading={
-              updateUserRoleMutation.isLoading ||
-              updateUserRoleMutation.isSuccess
-            }
+            loading={updateUserRoleMutation.isLoading}
           >
             Update
           </Button>

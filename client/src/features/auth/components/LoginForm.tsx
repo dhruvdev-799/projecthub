@@ -39,7 +39,8 @@ export function LoginForm() {
   const location = useLocation();
   const form = useForm<LoginFormValues>({
     initialValues: {
-      email: '',
+      // Prefilled after activating an invited account
+      email: (location.state as { email?: string } | null)?.email ?? '',
       password: '',
     },
     validate: zodResolver(loginSchema),

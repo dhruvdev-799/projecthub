@@ -105,3 +105,30 @@ export const confirmPasswordReset = async (token: string, password: string) => {
   );
   return data;
 };
+
+export type InvitationPreview = {
+  organization: string;
+  invitedBy: string | null;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: NonNullable<User['role']>;
+  expiresAt: string;
+};
+
+/** Public: details of an invitation, shown before the account is activated. */
+export const getInvitationPreview = async (token: string) => {
+  const { data } = await customAxios.get<InvitationPreview>(
+    `/invitations/${token}`
+  );
+  return data;
+};
+
+/** Public: activates the invited account with the chosen password. */
+export const acceptInvitation = async (token: string, password: string) => {
+  const { data } = await customAxios.post<{ message: string; email: string }>(
+    `/invitations/${token}/accept`,
+    { password }
+  );
+  return data;
+};

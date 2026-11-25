@@ -10,12 +10,13 @@ import {
   normalizeColumnName,
   toIssueStatus,
 } from 'utils/columns';
+import { PUBLIC_USER_FIELDS } from 'utils/orgMembers';
 
 const { ObjectId } = mongoose.Types;
 
 const findPopulatedProject = (projectId: string) =>
   Project.findById(projectId)
-    .populate({ path: 'members', select: '-password' })
+    .populate({ path: 'members', select: PUBLIC_USER_FIELDS })
     .populate('columns.issues');
 
 // POST /api/projects/:projectId/columns

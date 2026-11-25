@@ -26,7 +26,7 @@ function EditRoleModal({ opened, onClose, member, orgId }: EditRoleModalProps) {
       size={550}
     >
       <ModalHeader
-        title="Edit Role"
+        title="Edit Member"
         onClose={onClose}
         ariaLabel="Close edit role modal"
       />

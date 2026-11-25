@@ -1,8 +1,7 @@
-import { Button, Table } from '@mantine/core';
-import { showNotification } from '@mantine/notifications';
+import { Button, Table, Tooltip } from '@mantine/core';
 import dayjs from 'dayjs';
 import React from 'react';
-import { Minus, Trash } from 'tabler-icons-react';
+import { Trash } from 'tabler-icons-react';
 
 import { Organization } from 'types';
 
@@ -37,25 +36,29 @@ function OrgTable({ org }: OrgTableProps) {
             <td>{org.members.length}</td>
             <td>{org.projects.length}</td>
             <td>
-              <Button
-                color="red.8"
-                size="md"
-                leftIcon={<Trash size={18} />}
-                miw={210}
-                pl={6}
-                pr={10}
-                className={styles['not-implemented']}
-                onClick={() =>
-                  showNotification({
-                    title: 'Unavailable',
-                    message: 'This feature is not available in demo.',
-                    icon: <Minus />,
-                    color: 'red',
-                  })
-                }
+              {/* Deleting a whole organization (all projects, issues and
+                  memberships) is not implemented, so the action is shown as
+                  unavailable instead of pretending to work */}
+              <Tooltip
+                label="Deleting an organization is not supported. Remove members and delete projects individually instead."
+                withArrow
+                multiline
+                width={260}
               >
-                Delete Organization
-              </Button>
+                <div>
+                  <Button
+                    color="red.8"
+                    size="md"
+                    leftIcon={<Trash size={18} />}
+                    miw={210}
+                    pl={6}
+                    pr={10}
+                    disabled
+                  >
+                    Delete Organization
+                  </Button>
+                </div>
+              </Tooltip>
             </td>
           </tr>
         </tbody>
