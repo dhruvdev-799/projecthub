@@ -1,4 +1,4 @@
-import { Badge, Table } from '@mantine/core';
+import { Badge, Table, Text } from '@mantine/core';
 import dayjs from 'dayjs';
 import React, { useMemo, useState } from 'react';
 import { Search } from 'tabler-icons-react';
@@ -77,6 +77,7 @@ function OrgMembersTable({ members, user, orgId }: OrgMembersTableProps) {
                 >
                   ROLE
                 </SortableTh>
+                <th>ACCOUNT</th>
                 <SortableTh
                   sorted={getSortDirection('memberSince')}
                   onSort={() => requestSort('memberSince')}
@@ -93,12 +94,28 @@ function OrgMembersTable({ members, user, orgId }: OrgMembersTableProps) {
                       <ActionsBtn member={member} orgId={orgId} />
                     )}
                   </td>
-                  <td>{`${member.firstName} ${member.lastName}`}</td>
+                  <td>
+                    {`${member.firstName} ${member.lastName}`}
+                    <Text size="xs" color="dimmed" weight={400}>
+                      {member.email}
+                    </Text>
+                  </td>
                   <td>{member.position}</td>
                   <td>
                     <Badge color="violet.7" size="lg">
                       {member.role}
                     </Badge>
+                  </td>
+                  <td>
+                    {member.isDemo ? (
+                      <Badge color="gray" size="lg" variant="light">
+                        Demo
+                      </Badge>
+                    ) : (
+                      <Badge color="teal" size="lg" variant="light">
+                        Active
+                      </Badge>
+                    )}
                   </td>
                   <td>{dayjs(member.createdAt).format('DD MMM YYYY')}</td>
                 </tr>

@@ -8,6 +8,7 @@ import projectHistoryController from 'controllers/projectHistory';
 import projectsController from 'controllers/projects';
 import {
   createColumnSchema,
+  projectMembersSchema,
   renameColumnSchema,
   reorderColumnsSchema,
 } from 'lib/zod';
@@ -75,6 +76,13 @@ router.delete(
   validateObjectIdParams('projectId', 'columnId'),
   canManageColumns,
   columnsController.deleteColumn
+);
+
+// PUT /api/projects/:projectId/members (admins and project managers)
+router.put(
+  '/:projectId/members',
+  validate(projectMembersSchema),
+  asyncHandler(projectsController.updateProjectMembers)
 );
 
 // GET /api/projects/:projectId/export?format=csv|json

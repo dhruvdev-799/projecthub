@@ -169,3 +169,30 @@ export const passwordChangedEmail = ({
     firstName
   )},</p><p>The password for your ProjectHub account was just changed and you have been signed out on other devices. If this wasn't you, reset your password immediately.</p>`,
 });
+
+export const inviteEmail = ({
+  to,
+  firstName,
+  inviterName,
+  orgName,
+  link,
+  expiresInHours,
+}: {
+  to: string;
+  firstName: string;
+  inviterName: string;
+  orgName: string;
+  link: string;
+  expiresInHours: number;
+}): EmailMessage => ({
+  to,
+  subject: `You've been invited to ${orgName} on ProjectHub`,
+  text: `Hi ${firstName},\n\n${inviterName} invited you to join ${orgName} on ProjectHub. Open this link to set your password and activate your account (it expires in ${expiresInHours} hours and can only be used once):\n\n${link}\n\nIf you weren't expecting this invitation, you can ignore this email.`,
+  html: `<p>Hi ${escapeHtml(firstName)},</p><p>${escapeHtml(
+    inviterName
+  )} invited you to join <b>${escapeHtml(
+    orgName
+  )}</b> on ProjectHub. This link expires in ${expiresInHours} hours and can only be used once:</p><p><a href="${escapeHtml(
+    link
+  )}">Activate your account</a></p><p>If you weren't expecting this invitation, you can ignore this email.</p>`,
+});

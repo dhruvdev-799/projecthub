@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "build": "npx tsc",
+    "prestart": "npm run build",
     "start": "node build/index.js",
     "dev": "concurrently \"npx tsc --watch\" \"nodemon -q build/index.js\"",
     "lint": "eslint -c .eslintrc.js --ext .js,.ts .",

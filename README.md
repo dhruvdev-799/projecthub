@@ -85,6 +85,7 @@ This fork adds the following on top of the original app:
 - **Attachments:** upload, download and remove files on an issue (allowlisted types, size limit, server-side validation). Files are stored through a storage-provider abstraction (local disk by default; a cloud object store can be added as another provider).
 - **Export / Jira import:** export a project's issues as CSV or JSON; import a Jira CSV export with field and status mapping, preview and validation.
 - **Login hardening and password reset:** login rate limiting and a secure email-based password reset. Locally, emails are written to `server/.dev-mail/` (open the `.html` file to follow the link).
+- **Team accounts:** admins invite people by name, email and role, optionally straight into projects, from Admin Settings. Invitees get a single-use, expiring link (`/invite`) and set their own password. No account exists until they accept. Admins can see each invitation's status (Pending, Expired, Accepted, Revoked) and can resend or revoke it. People who already registered can be added with "Add existing account". Notifications are in-app only. In development, the invite link is also shown to the admin; it is never returned in production.
 
 See `server/.env.example` for all server settings. New optional client setting: `REACT_APP_MAX_UPLOAD_SIZE_MB` (should match the server's `MAX_UPLOAD_SIZE_MB`).
 

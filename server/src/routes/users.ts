@@ -7,6 +7,7 @@ import {
   passwordResetConfirmSchema,
   passwordResetRequestSchema,
   registerSchema,
+  updateUserRoleSchema,
   updateUserOrgSchema,
   updateUserProfileSchema,
 } from 'lib/zod';
@@ -64,7 +65,12 @@ router.patch(
 );
 
 // PATCH /api/users/:userId/role
-router.patch('/:userId/role', verifyToken(), usersController.updateUserRole);
+router.patch(
+  '/:userId/role',
+  verifyToken(),
+  validate(updateUserRoleSchema),
+  usersController.updateUserRole
+);
 
 // POST /api/users/demo
 router.post('/demo', usersController.createDemoAccount);

@@ -1,5 +1,4 @@
 import { Button, Menu } from '@mantine/core';
-import { showNotification } from '@mantine/notifications';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -7,7 +6,6 @@ import {
   Edit,
   FileExport,
   FileImport,
-  Minus,
   Trash,
   Users,
 } from 'tabler-icons-react';
@@ -15,9 +13,9 @@ import {
 import { useIssueExport } from 'components/ExportImportMenu';
 import { Project } from 'types';
 
-import styles from './ActionsBtn.module.css';
 import DeleteProjectModal from './DeleteProjectModal';
 import EditProjectModal from './EditProjectModal';
+import ManageMembersModal from './ManageMembersModal';
 
 type ActionsBtnProps = {
   project: Project;
@@ -27,6 +25,7 @@ type ActionsBtnProps = {
 function ActionsBtn({ project, orgId }: ActionsBtnProps) {
   const [editModalOpened, setEditModalOpened] = useState(false);
   const [deleteModalOpened, setDeleteModalOpened] = useState(false);
+  const [membersModalOpened, setMembersModalOpened] = useState(false);
   const navigate = useNavigate();
   const { exporting, handleExport } = useIssueExport(project._id, project.name);
 
@@ -54,15 +53,7 @@ function ActionsBtn({ project, orgId }: ActionsBtnProps) {
           </Menu.Item>
           <Menu.Item
             icon={<Users size={18} />}
-            className={styles['not-implemented']}
-            onClick={() =>
-              showNotification({
-                title: 'Unavailable',
-                message: 'This feature is not available in demo.',
-                icon: <Minus />,
-                color: 'red',
-              })
-            }
+            onClick={() => setMembersModalOpened(true)}
           >
             Manage Members
           </Menu.Item>
@@ -98,6 +89,12 @@ function ActionsBtn({ project, orgId }: ActionsBtnProps) {
       <EditProjectModal
         opened={editModalOpened}
         onClose={() => setEditModalOpened(false)}
+        project={project}
+        orgId={orgId}
+      />
+      <ManageMembersModal
+        opened={membersModalOpened}
+        onClose={() => setMembersModalOpened(false)}
         project={project}
         orgId={orgId}
       />

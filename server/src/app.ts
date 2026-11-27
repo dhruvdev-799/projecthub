@@ -10,6 +10,7 @@ import { errorHandler } from 'middleware/errorHandler';
 import { verifyToken } from 'middleware/verifyToken';
 import attachmentRoutes from 'routes/attachments';
 import commentRoutes from 'routes/comments';
+import invitationRoutes from 'routes/invitations';
 import issueRoutes from 'routes/issues';
 import notificationRoutes from 'routes/notifications';
 import organizationRoutes from 'routes/organizations';
@@ -42,6 +43,7 @@ export const createApp = () => {
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
   app.use('/api/users', userRoutes);
+  app.use('/api/invitations', invitationRoutes);
   app.use(
     '/api/org/:orgId/projects',
     verifyToken(),

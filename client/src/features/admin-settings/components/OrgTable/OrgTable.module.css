@@ -39,7 +39,3 @@
 .delete {
   width: 280px;
 }
-
-.not-implemented:hover {
-  cursor: not-allowed;
-}

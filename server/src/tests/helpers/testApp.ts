@@ -56,6 +56,8 @@ export const startTestApp = async (suiteName: string): Promise<TestContext> => {
   process.env.ORIGIN ??= 'http://localhost:3000';
   process.env.CLIENT_URL ??= 'http://localhost:3000';
   process.env.EMAIL_PROVIDER = 'memory';
+  // Suites make many invitation requests from 127.0.0.1
+  process.env.INVITE_MAX_ATTEMPTS_PER_IP ??= '1000';
   process.env.UPLOAD_DIR ??= path.join(
     os.tmpdir(),
     `projecthub-test-uploads-${process.pid}`
