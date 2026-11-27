@@ -1,18 +1,39 @@
-# dependencies
-**/node_modules
 
-# production
-**/build
+# Dependencies
+node_modules/
+**/node_modules/
 
-# misc
-**/.DS_Store
-**/.env.local
-**/.env.development.local
-**/.env.test.local
-**/.env.production.local
-**/.env
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
 
-**/npm-debug.log*
-# uploaded attachments and local development email outbox
+# Claude local configuration and worktrees
+.claude/
+**/.claude/
+
+# End-to-end test folder (excluded as requested)
+e2e/
+
+# Generated builds
+client/build/
+server/build/
+dist/
+coverage/
+
+# Local uploads and user data
 server/uploads/
-server/.dev-mail/
+uploads/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Local editor settings
+.vscode/
+.idea/

@@ -1,5 +1,0 @@
-Summary,Issue key,Issue Type,Status,Priority,Assignee,Created,Due Date,Description,Labels
-E2E Safari drag bug,E2E-1,Bug,To Do,Highest,Alice Turner,15/Oct/26 3:00 PM,28/Nov/26,"Cards snap back, ""sometimes""",frontend
-E2E onboarding copy,E2E-2,Story,In Progress,Low,Unknown Person,2026-10-01,,,docs
-,E2E-3,Task,To Do,Medium,,,,,
-E2E vendor contract,E2E-4,Epic,Waiting for Vendor,Blocker,,,,,legal
