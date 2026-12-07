@@ -1,103 +1,261 @@
-# ProjectHub
+# ProjectHub – Project Management Application
 
-#### A responsive project management web app inspired by Jira.
+ProjectHub is a web-based project management application designed to help teams organise projects, manage issues, track progress and collaborate in one place.
 
-- **Client**: TypeScript, React, React Query, Mantine
-- **Server**: TypeScript, Node, Express, MongoDB/Mongoose
-
-## Demo
-
-### [Live Demo](https://project--hub.vercel.app) 
-
-- Click "Quick Demo" to skip login
-
-![overview-dashboard](https://user-images.githubusercontent.com/91587325/221419343-1d11b7ae-88ac-463b-aef4-e9dcb128fb0b.png)
-![project-dashboard](https://user-images.githubusercontent.com/91587325/221419423-bcc44726-8c12-45b5-a82b-7ee330cdfb6e.png)
-![issue](https://user-images.githubusercontent.com/91587325/221420568-61bee96a-c47a-40a2-bb3d-dc77bb8d0464.gif)
+The application provides a Kanban-style board, project and member management, issue tracking, notifications and collaboration features. It extends an existing open-source project management application with additional functionality to improve team organisation and the overall user experience.
 
 ## Features
 
-- Project
-  - Create/edit/delete an issue within a project (Task, Story, or Bug)
-  - Drag and drop an issue within a column or between two columns to change its status
-  - Filter issues by title or assigned user(s)
-  - Search for issues across all projects
-- User Account
-  - Register, login and logout
-  - Edit user profile
-- Project Management
-  - Create/edit/delete a project
-- Admin Settings
-  - Edit a member's role (Admin, Project Manager, or Member)
-  
-## What I learned
+### 1. Project Management
 
-- Using React Query for data fetching and its features:
-  - Infinite queries
-  - Optimistic updates
-  - Query invalidation from mutations
-  - Updates from mutation responses
-- Using a component library, Mantine to speed up development
-- Add drag and drop using `react-beautiful-dnd`
-- Create charts using Chart.js
-- Basic user authentication with Passport.js and JWT
-- Basic form validation with Zod
-- Working with MongoDB & Mongoose
+- Create, edit and delete projects.
+- Organise projects by category.
+- Manage project members.
+- View project progress and dashboards.
 
-## Further Improvements
+### 2. Issue Management
 
-- Allow users to create/edit/delete a column
-- Add drag and drop for columns
-- Make all tables sortable
-- Add end-to-end and integration tests
+- Create, edit and delete tasks, stories and bugs.
+- Assign issues to team members.
+- Set issue priorities and due dates.
+- Update issue status.
+- Drag and drop issues between board columns.
+- Search and filter issues across projects.
 
-## Run Locally
+### 3. Custom Board Columns
 
-- Clone repo
+- Create new board columns.
+- Rename existing columns.
+- Delete columns with safe issue relocation.
+- Save board configuration in MongoDB.
 
-```bash
-  git clone https://github.com/zachloh/project-management-app.git
+### 4. Column Reordering
+
+- Drag and drop columns horizontally.
+- Save the preferred column order.
+- Restore the saved order when reopening a project.
+
+### 5. Sortable Tables
+
+- Sort issues by priority, due date, status and other available fields.
+- Sort project and member tables.
+- Support ascending and descending sorting.
+- Combine issue searching with sorting.
+
+### 6. Team Collaboration
+
+- Invite team members through email invitations.
+- Allow invited members to activate their accounts.
+- Manage member roles and permissions.
+- Add comments to issues for team discussions.
+
+### 7. Notifications
+
+- Receive in-app notifications when assigned an issue.
+- Receive notifications about issue comments.
+- Get notified about relevant status changes.
+
+### 8. File Attachments
+
+- Upload attachments to issues.
+- Validate file types and file sizes.
+- Access files associated with an issue.
+
+### 9. Import and Export
+
+- Export issues in CSV and JSON formats.
+- Import issues from Jira exports.
+
+### 10. Authentication and Security
+
+- User registration and login.
+- User profile management.
+- JWT-based authentication.
+- Login attempt rate limiting.
+- Password reset functionality.
+- Role-based access for administrators, project managers and members.
+
+### 11. Testing and Continuous Integration
+
+- Automated client-side unit tests.
+- API testing and integration checks.
+- Automated build and test workflow through GitHub Actions.
+
+## Technology Stack
+
+| Area             | Technologies                    |
+| ---------------- | ------------------------------- |
+| Frontend         | React, TypeScript               |
+| UI               | Mantine UI                      |
+| State management | React Query                     |
+| Drag and drop    | react-beautiful-dnd             |
+| Backend          | Node.js, Express.js, TypeScript |
+| Database         | MongoDB, Mongoose               |
+| Authentication   | Passport.js, JWT                |
+| Validation       | Zod                             |
+| Testing          | Jest, React Testing Library     |
+| CI/CD            | GitHub Actions                  |
+| Version control  | Git, GitHub                     |
+
+## Application Structure
+
+```text
+projecthub/
+├── client/
+│   ├── public/
+│   └── src/
+│       ├── api/
+│       ├── features/
+│       ├── components/
+│       └── ...
+│
+├── server/
+│   ├── src/
+│   │   ├── controllers/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── middleware/
+│   │   └── ...
+│   ├── package.json
+│   └── .env.example
+│
+├── README.md
+└── .gitignore
 ```
 
-- Client
-  - env variable: REACT_APP_API_URL
-  - ```
-      cd project-management-app/client
-      npm install
-      npm start
-    ```
-- Server
-  - env variables: PORT, MONGO_URI, ORIGIN, ACCESS_TOKEN_SECRET, TOKEN_EXPIRE_TIME, DEMO_PASSWORD
-  - ```
-      cd project-management-app/server
-      npm install
-      npm run dev
-    ```
+## Getting Started
 
-## Feature extensions
+### Prerequisites
 
-This fork adds the following on top of the original app:
+- Node.js and npm
+- MongoDB Atlas account or a local MongoDB installation
+- Git
 
-- **Board:** custom columns (create, rename, safe delete), drag-and-drop column reordering, board and list views, due dates on cards.
-- **Sortable tables:** issue tables sort by title, status (board order), priority, due date, created date and assignee; project and member tables are sortable and searchable.
-- **Issue comments:** threaded comments in the issue details, with edit/delete permissions.
-- **Notifications:** bell with unread count, dropdown and a full history page for assignments, status changes and comments.
-- **Attachments:** upload, download and remove files on an issue (allowlisted types, size limit, server-side validation). Files are stored through a storage-provider abstraction (local disk by default; a cloud object store can be added as another provider).
-- **Export / Jira import:** export a project's issues as CSV or JSON; import a Jira CSV export with field and status mapping, preview and validation.
-- **Login hardening and password reset:** login rate limiting and a secure email-based password reset. Locally, emails are written to `server/.dev-mail/` (open the `.html` file to follow the link).
-- **Team accounts:** admins invite people by name, email and role, optionally straight into projects, from Admin Settings. Invitees get a single-use, expiring link (`/invite`) and set their own password. No account exists until they accept. Admins can see each invitation's status (Pending, Expired, Accepted, Revoked) and can resend or revoke it. People who already registered can be added with "Add existing account". Notifications are in-app only. In development, the invite link is also shown to the admin; it is never returned in production.
-
-See `server/.env.example` for all server settings. New optional client setting: `REACT_APP_MAX_UPLOAD_SIZE_MB` (should match the server's `MAX_UPLOAD_SIZE_MB`).
-
-## Tests and CI
-
-Tests never use your real database: the API integration and end-to-end tests start a temporary local `mongod` (MongoDB must be installed locally) or use `TEST_MONGO_URI` / `E2E_MONGO_URI`, which must point at a local database whose name contains `test`.
+### 1. Clone the repository
 
 ```bash
-cd client && npm test                           # React component and unit tests
-cd server && npm run test:unit                  # server unit tests
-cd server && npm run test:integration           # API integration tests (temporary MongoDB)
-cd server && npm run build && cd ../e2e && npm install && npx playwright install chromium && npm test   # end-to-end tests
+git clone https://github.com/dhruvdev-799/projecthub.git
+cd projecthub
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) runs linting, type checks, all tests (with a MongoDB service container) and production builds on every push and pull request.
+### 2. Install frontend dependencies
+
+```bash
+cd client
+npm install
+```
+
+### 3. Install backend dependencies
+
+Open another terminal:
+
+```bash
+cd server
+npm install
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file inside the `server` directory using `.env.example` as a reference.
+
+Configure the required MongoDB connection string, application port, frontend origin and authentication secrets.
+
+Do not commit your actual `.env` file.
+
+### 5. Start the backend
+
+```bash
+cd server
+npm start
+```
+
+### 6. Start the frontend
+
+In another terminal:
+
+```bash
+cd client
+npm start
+```
+
+The frontend normally runs at:
+
+```text
+http://localhost:3000
+```
+
+The backend normally runs at:
+
+```text
+http://localhost:5001
+```
+
+Check the environment configuration if different ports are required.
+
+## Screenshots
+
+### Login
+
+![Login](docs/screenshots/login.png)
+
+### Overview Dashboard
+
+![Dashboard](docs/screenshots/overview-dashboard.png)
+
+### Kanban Board
+
+![Kanban Board](docs/screenshots/kanban-board.png)
+
+### Issue Details and Comments
+
+![Issue Details](docs/screenshots/issue-details.png)
+
+### Project Dashboard
+
+![Project Dashboard](docs/screenshots/project-dashboard.png)
+
+### Admin Settings
+
+![Admin Settings](docs/screenshots/admin-settings.png)
+
+### Notifications
+
+![Notifications](docs/screenshots/notifications.png)
+
+### Jira Import
+
+![Jira Import](docs/screenshots/jira-import.png)
+
+### Project Management
+
+![Project Management](docs/screenshots/project-management.png)
+
+## Database
+
+ProjectHub uses MongoDB with Mongoose for storing application data, including:
+
+- Users and team members
+- Projects and board columns
+- Issues and their statuses
+- Issue comments
+- Notifications
+- File attachment information
+- Team invitations
+
+## Development
+
+The application is developed using a client-server architecture. The React frontend communicates with the Express backend through API endpoints, while MongoDB stores the application data.
+
+Changes are managed using Git, allowing team members to contribute through a shared GitHub repository.
+
+## Original Project
+
+This application was extended from the following open-source repository:
+
+https://github.com/zachloh/project-management-app
+
+The original project is credited as the starting point. Additional functionality and improvements have been developed as part of the ProjectHub project.
+
+## Repository
+
+https://github.com/dhruvdev-799/projecthub

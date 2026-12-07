@@ -9,9 +9,6 @@ node_modules/
 !.env.example
 !.env.sample
 
-# Claude local configuration and worktrees
-.claude/
-**/.claude/
 
 # End-to-end test folder (excluded as requested)
 e2e/
