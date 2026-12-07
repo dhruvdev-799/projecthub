@@ -34,3 +34,4 @@ Thumbs.db
 # Local editor settings
 .vscode/
 .idea/
+server/.dev-mail/
